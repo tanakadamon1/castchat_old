@@ -1172,40 +1172,48 @@ const loadPostData = async () => {
     const postData = await loadPost()
     console.log('DEBUG: Loaded post data:', postData)
     if (postData) {
-      // 編集対象の投稿データを読み込み
-      formData.value = {
-        title: postData.title,
-        category: postData.category,
-        description: postData.description,
-        requirements: Array.isArray(postData.requirements) 
-          ? postData.requirements.join(', ') 
-          : (postData.requirements || ''),
-        eventFrequency: postData.eventFrequency || '',
-        eventSpecificDate: (() => {
-          if (postData.eventSpecificDate) {
-            // UTC時間をローカル時間に変換
-            const date = new Date(postData.eventSpecificDate)
-            const year = date.getFullYear()
-            const month = String(date.getMonth() + 1).padStart(2, '0')
-            const day = String(date.getDate()).padStart(2, '0')
-            const hours = String(date.getHours()).padStart(2, '0')
-            const minutes = String(date.getMinutes()).padStart(2, '0')
-            const converted = `${year}-${month}-${day}T${hours}:${minutes}`
-            return converted
-          }
-          return ''
-        })(),
-        eventWeekday: postData.eventWeekday,
-        eventTime: postData.eventTime || '',
-        eventWeekOfMonth: postData.eventWeekOfMonth,
-        contactMethod: postData.contactMethod,
-        contactInfo: postData.contactValue || '',
-        deadline: postData.deadline || '',
-        enablePriority: postData.enablePriority || false,
-        status: (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active',
+      // 編集対象の投稿データを読み込み - Reactivity問題を避けるため個別設定
+      formData.value.title = postData.title || ''
+      formData.value.category = postData.category || 'other'
+      formData.value.description = postData.description || ''
+      formData.value.requirements = Array.isArray(postData.requirements) 
+        ? postData.requirements.join(', ') 
+        : (postData.requirements || '')
+      formData.value.eventFrequency = postData.eventFrequency || ''
+      
+      if (postData.eventSpecificDate) {
+        // UTC時間をローカル時間に変換
+        const date = new Date(postData.eventSpecificDate)
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        const hours = String(date.getHours()).padStart(2, '0')
+        const minutes = String(date.getMinutes()).padStart(2, '0')
+        formData.value.eventSpecificDate = `${year}-${month}-${day}T${hours}:${minutes}`
+      } else {
+        formData.value.eventSpecificDate = ''
       }
       
+      formData.value.eventWeekday = postData.eventWeekday
+      formData.value.eventTime = postData.eventTime || ''
+      formData.value.eventWeekOfMonth = postData.eventWeekOfMonth
+      formData.value.contactMethod = postData.contactMethod || 'twitter'
+      formData.value.contactInfo = postData.contactValue || ''
+      formData.value.deadline = postData.deadline || ''
+      formData.value.enablePriority = postData.enablePriority || false
+      formData.value.status = (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active'
+      
       console.log('DEBUG: Form data set:', formData.value)
+      
+      // DOM更新を確実にする
+      await nextTick()
+      
+      console.log('DEBUG: Form data after nextTick:', {
+        title: formData.value.title,
+        category: formData.value.category,
+        description: formData.value.description,
+        requirements: formData.value.requirements
+      })
       
       // 画像データの読み込み
       selectedImages.value = []
