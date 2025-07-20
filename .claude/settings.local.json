@@ -89,7 +89,8 @@
       "Bash(psql:*)",
       "Bash(mv:*)",
       "Bash(convert:*)",
-      "Bash(git fetch:*)"
+      "Bash(git fetch:*)",
+      "Bash(git pull:*)"
     ],
     "deny": []
   }
