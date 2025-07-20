@@ -242,18 +242,8 @@ const loadPosts = async (showLoading = true) => {
       return
     }
 
-    // Posts loaded
-    console.log('DEBUG: Posts API result:', { 
-      data: result.data, 
-      total: result.total, 
-      dataLength: result.data?.length 
-    })
     posts.value = result.data || []
     total.value = result.total
-    console.log('DEBUG: Posts state after update:', { 
-      postsLength: posts.value.length, 
-      totalValue: total.value 
-    })
 
     // スクリーンリーダーに結果を通知
     announceLoadComplete('募集情報の読み込み', result.total)
