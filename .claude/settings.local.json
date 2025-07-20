@@ -90,7 +90,8 @@
       "Bash(mv:*)",
       "Bash(convert:*)",
       "Bash(git fetch:*)",
-      "Bash(git pull:*)"
+      "Bash(git pull:*)",
+      "Bash(git merge:*)"
     ],
     "deny": []
   }
