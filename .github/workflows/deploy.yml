@@ -1,9 +1,8 @@
-name: Deploy to Production
+name: Deploy to Production (DISABLED)
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch: # Manual trigger
+  # Disabled to allow Vercel direct deployment
+  # workflow_dispatch: # Manual trigger only
 
 env:
   NODE_VERSION: '20.x'

@@ -62,16 +62,34 @@
       </div>
     </div>
 
-    <!-- 送信した応募のメッセージプレビュー -->
+    <!-- 送信した応募の詳細 -->
     <div
-      v-if="type === 'sent' && application.message"
+      v-if="type === 'sent'"
       class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700"
     >
-      <p class="text-sm font-bold text-gray-700 mb-1 dark:text-gray-200">送信したメッセージ</p>
-      <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
-        <p class="text-sm text-gray-800 dark:text-gray-100 line-clamp-2">
+      <div v-if="application.message" class="mb-3">
+        <p class="text-xs font-semibold text-gray-600 mb-1 dark:text-gray-400">送信したメッセージ</p>
+        <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap pl-2">
           {{ application.message }}
         </p>
+      </div>
+      <div v-if="application.experience" class="mb-3">
+        <p class="text-xs font-semibold text-gray-600 mb-1 dark:text-gray-400">
+          関連する経験・スキル
+        </p>
+        <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap pl-2">
+          {{ application.experience }}
+        </p>
+      </div>
+      <div v-if="application.availability" class="mb-3">
+        <p class="text-xs font-semibold text-gray-600 mb-1 dark:text-gray-400">
+          参加可能な時間帯
+        </p>
+        <p class="text-sm text-gray-800 dark:text-gray-100 pl-2">{{ application.availability }}</p>
+      </div>
+      <div v-if="application.twitterId">
+        <p class="text-xs font-semibold text-gray-600 mb-1 dark:text-gray-400">Twitter ID</p>
+        <p class="text-sm text-gray-800 dark:text-gray-100 pl-2">@{{ application.twitterId }}</p>
       </div>
     </div>
 
@@ -80,35 +98,35 @@
       v-if="type === 'received'"
       class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700"
     >
-      <div v-if="application.message" class="mb-3">
-        <p class="text-sm font-bold text-gray-700 mb-1 dark:text-gray-200">応募メッセージ</p>
-        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
-          <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap">
+      <div v-if="application.message" class="mb-4">
+        <p class="text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-300">応募メッセージ</p>
+        <div class="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-3">
+          <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">
             {{ application.message }}
           </p>
         </div>
       </div>
-      <div v-if="application.experience" class="mb-3">
-        <p class="text-sm font-bold text-gray-700 mb-1 dark:text-gray-200">
-          関連する経験・スキル（任意）
+      <div v-if="application.experience" class="mb-4">
+        <p class="text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-300">
+          関連する経験・スキル
         </p>
-        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
-          <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap">
+        <div class="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-3">
+          <p class="text-sm text-gray-800 dark:text-gray-100 whitespace-pre-wrap leading-relaxed">
             {{ application.experience }}
           </p>
         </div>
       </div>
-      <div v-if="application.availability" class="mb-3">
-        <p class="text-sm font-bold text-gray-700 mb-1 dark:text-gray-200">
-          参加可能な時間帯（任意）
+      <div v-if="application.availability" class="mb-4">
+        <p class="text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-300">
+          参加可能な時間帯
         </p>
-        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
+        <div class="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-3">
           <p class="text-sm text-gray-800 dark:text-gray-100">{{ application.availability }}</p>
         </div>
       </div>
-      <div v-if="application.twitterId" class="mb-2">
-        <p class="text-sm font-bold text-gray-700 mb-1 dark:text-gray-200">Twitter ID</p>
-        <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
+      <div v-if="application.twitterId">
+        <p class="text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-300">Twitter ID</p>
+        <div class="bg-gray-50 dark:bg-gray-700/30 rounded-lg p-3">
           <p class="text-sm text-gray-800 dark:text-gray-100">
             <a
               :href="`https://twitter.com/${application.twitterId}`"

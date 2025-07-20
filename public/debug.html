@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug - castChat</title>
+</head>
+<body>
+    <h1>Environment Debug</h1>
+    <div id="output"></div>
+    
+    <script type="module">
+        try {
+            const env = import.meta.env || {};
+            const config = {
+                VITE_SUPABASE_URL: env.VITE_SUPABASE_URL || 'NOT SET',
+                VITE_SUPABASE_ANON_KEY: env.VITE_SUPABASE_ANON_KEY ? 'SET' : 'NOT SET',
+                MODE: env.MODE || 'NOT SET',
+                PROD: env.PROD || 'NOT SET',
+                DEV: env.DEV || 'NOT SET',
+                import_meta_env_status: import.meta.env ? 'EXISTS' : 'UNDEFINED'
+            };
+            
+            document.getElementById('output').innerHTML = `
+                <h2>Environment Variables:</h2>
+                <pre>${JSON.stringify(config, null, 2)}</pre>
+                <h2>Status:</h2>
+                <p style="color: green;">✅ JavaScript modules loading correctly</p>
+            `;
+            
+        } catch (error) {
+            document.getElementById('output').innerHTML = `
+                <h2>Error:</h2>
+                <pre style="color: red;">${error.message}</pre>
+                <pre>${error.stack}</pre>
+            `;
+        }
+    </script>
+</body>
+</html>

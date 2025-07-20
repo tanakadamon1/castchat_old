@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <div class="min-h-screen relative z-10">
     <!-- ヘッダー -->
     <div class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
       <div class="container mx-auto px-4 py-6">
@@ -205,6 +205,7 @@ export default {
 </script>
 
 <script setup lang="ts">
+// ApplicationsView script setup started
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -310,43 +311,78 @@ const statusFilterOptions = [
   { value: 'rejected', label: '却下' },
 ]
 
-const postFilterOptions = computed(() => [
-  { value: '', label: 'すべての投稿' },
-  ...Array.from(new Set(receivedApplications.value.map((app) => app.postId))).map((postId) => {
-    const app = receivedApplications.value.find((a) => a.postId === postId)
-    return {
+const postFilterOptions = computed(() => {
+  const applications = receivedApplications.value
+  const uniquePostIds: string[] = []
+  const seenIds: Record<string, boolean> = {}
+  
+  // 重複を避けながら配列に追加
+  for (let i = 0; i < applications.length; i++) {
+    const postId = applications[i].postId
+    if (postId && !seenIds[postId]) {
+      seenIds[postId] = true
+      uniquePostIds.push(postId)
+    }
+  }
+  
+  const options = [{ value: '', label: 'すべての投稿' }]
+  
+  for (let i = 0; i < uniquePostIds.length; i++) {
+    const postId = uniquePostIds[i]
+    let app = null
+    for (let j = 0; j < applications.length; j++) {
+      if (applications[j].postId === postId) {
+        app = applications[j]
+        break
+      }
+    }
+    options.push({
       value: postId,
       label: app?.postTitle || `投稿 ${postId}`,
-    }
-  }),
-])
+    })
+  }
+  
+  return options
+})
 
 // フィルター適用
 const filteredReceivedApplications = computed(() => {
-  return receivedApplications.value.filter((app) => {
+  const applications = receivedApplications.value
+  const filtered = []
+  
+  for (let i = 0; i < applications.length; i++) {
+    const app = applications[i]
     if (receivedFilters.value.status && app.status !== receivedFilters.value.status) {
-      return false
+      continue
     }
     if (receivedFilters.value.postId && app.postId !== receivedFilters.value.postId) {
-      return false
+      continue
     }
-    return true
-  })
+    filtered.push(app)
+  }
+  
+  return filtered
 })
 
 const filteredSentApplications = computed(() => {
-  return sentApplications.value.filter((app) => {
+  const applications = sentApplications.value
+  const filtered = []
+  
+  for (let i = 0; i < applications.length; i++) {
+    const app = applications[i]
     if (sentFilters.value.status && app.status !== sentFilters.value.status) {
-      return false
+      continue
     }
     if (
       sentFilters.value.search &&
       !app.postTitle.toLowerCase().includes(sentFilters.value.search.toLowerCase())
     ) {
-      return false
+      continue
     }
-    return true
-  })
+    filtered.push(app)
+  }
+  
+  return filtered
 })
 
 // フィルター関数
@@ -426,7 +462,14 @@ const handleUpdateStatus = async (applicationId: string, status: string) => {
     }
 
     // ローカルデータを更新
-    const application = receivedApplications.value.find((app) => app.id === applicationId)
+    let application = null
+    const appsList = receivedApplications.value
+    for (let i = 0; i < appsList.length; i++) {
+      if (appsList[i].id === applicationId) {
+        application = appsList[i]
+        break
+      }
+    }
     if (application && result.data) {
       application.status = result.data.status
       application.respondedAt = result.data.responded_at
@@ -446,7 +489,14 @@ const handleViewProfile = (userId: string) => {
 
 const handleSendMessage = (userId: string) => {
   // メッセージモーダルを開く
-  const user = receivedApplications.value.find((app) => app.applicantId === userId)
+  let user = null
+  const appsList = receivedApplications.value
+  for (let i = 0; i < appsList.length; i++) {
+    if (appsList[i].applicantId === userId) {
+      user = appsList[i]
+      break
+    }
+  }
 
   if (user) {
     selectedRecipient.value = {
@@ -478,7 +528,14 @@ const handleWithdraw = async (applicationId: string) => {
     }
 
     // ローカルデータから削除
-    const index = sentApplications.value.findIndex((app) => app.id === applicationId)
+    let index = -1
+    const sentAppsList = sentApplications.value
+    for (let i = 0; i < sentAppsList.length; i++) {
+      if (sentAppsList[i].id === applicationId) {
+        index = i
+        break
+      }
+    }
     if (index !== -1) {
       sentApplications.value.splice(index, 1)
     }
@@ -492,17 +549,26 @@ const handleWithdraw = async (applicationId: string) => {
 
 // データ読み込み関数
 const loadApplications = async () => {
+  // loadApplications started
+  loading.value = true
+  
   try {
     // 受信した応募を取得
+    // Fetching received applications
     const receivedResult = await applicationApi.getReceivedApplications()
+    // Received applications result
 
     if (receivedResult.error) {
       errorMessage.value = receivedResult.error
     } else {
       // データを ApplicationCard で使用する形式に変換
-      receivedApplications.value = (receivedResult.data || []).map((app: unknown) => {
-        if (typeof app !== 'object' || app === null)
-          return {
+      const receivedData = receivedResult.data || []
+      const processedReceived = []
+      
+      for (let i = 0; i < receivedData.length; i++) {
+        const app = receivedData[i]
+        if (typeof app !== 'object' || app === null) {
+          processedReceived.push({
             id: '',
             postId: '',
             postTitle: '募集タイトル',
@@ -515,7 +581,10 @@ const loadApplications = async () => {
             respondedAt: null,
             createdAt: '',
             updatedAt: '',
-          }
+          })
+          continue
+        }
+        
         const a = app as Record<string, unknown>
         // posts.title
         let postTitle = '募集タイトル'
@@ -546,7 +615,8 @@ const loadApplications = async () => {
         if (typeof a.responded_at === 'string') {
           respondedAt = a.responded_at
         }
-        return {
+        
+        processedReceived.push({
           id: typeof a.id === 'string' ? a.id : '',
           postId: typeof a.post_id === 'string' ? a.post_id : '',
           postTitle,
@@ -569,8 +639,10 @@ const loadApplications = async () => {
           twitterId: typeof a.twitter_id === 'string' ? a.twitter_id : undefined,
           createdAt: typeof a.created_at === 'string' ? a.created_at : '',
           updatedAt: typeof a.updated_at === 'string' ? a.updated_at : '',
-        }
-      })
+        })
+      }
+      
+      receivedApplications.value = processedReceived
     }
 
     // 送信した応募を取得
@@ -580,9 +652,13 @@ const loadApplications = async () => {
       errorMessage.value = sentResult.error
     } else {
       // データを ApplicationCard で使用する形式に変換
-      sentApplications.value = (sentResult.data || []).map((app: unknown) => {
-        if (typeof app !== 'object' || app === null)
-          return {
+      const sentData = sentResult.data || []
+      const processedSent = []
+      
+      for (let i = 0; i < sentData.length; i++) {
+        const app = sentData[i]
+        if (typeof app !== 'object' || app === null) {
+          processedSent.push({
             id: '',
             postId: '',
             postTitle: '募集タイトル',
@@ -595,7 +671,9 @@ const loadApplications = async () => {
             respondedAt: null,
             createdAt: '',
             updatedAt: '',
-          }
+          })
+          continue
+        }
         const a = app as Record<string, unknown>
         // posts.title
         let postTitle = '募集タイトル'
@@ -626,7 +704,7 @@ const loadApplications = async () => {
         if (typeof a.responded_at === 'string') {
           respondedAt = a.responded_at
         }
-        return {
+        processedSent.push({
           id: typeof a.id === 'string' ? a.id : '',
           postId: typeof a.post_id === 'string' ? a.post_id : '',
           postTitle,
@@ -649,8 +727,10 @@ const loadApplications = async () => {
           twitterId: typeof a.twitter_id === 'string' ? a.twitter_id : undefined,
           createdAt: typeof a.created_at === 'string' ? a.created_at : '',
           updatedAt: typeof a.updated_at === 'string' ? a.updated_at : '',
-        }
-      })
+        })
+      }
+      
+      sentApplications.value = processedSent
     }
   } catch (err) {
     errorMessage.value = 'データの読み込みに失敗しました'
@@ -659,17 +739,36 @@ const loadApplications = async () => {
 
 // 初期化
 onMounted(async () => {
+  // ApplicationsView onMounted started
+
+  // 認証の初期化を待つ
+  if (authStore.initializing) {
+    // Auth store is initializing, waiting...
+    let waitTime = 0
+    const maxWaitTime = 5000 // 5秒
+    while (authStore.initializing && waitTime < maxWaitTime) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      waitTime += 100
+    }
+    // Auth initialization wait completed
+  }
+
   if (!authStore.isAuthenticated) {
+    // User not authenticated, redirecting to login
     router.push('/login')
     return
   }
 
+  // Starting to load applications
   try {
     await loadApplications()
+    // Applications loaded successfully
   } catch (err) {
+    console.error('Failed to load applications:', err)
     toast.error('データの取得に失敗しました')
   } finally {
     loading.value = false
+    // ApplicationsView loading completed
   }
 })
 </script>

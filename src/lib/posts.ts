@@ -587,7 +587,7 @@ export class PostsService {
       // 期限切れ優先表示の自動更新を実行
       const expiredCount = await this.updateExpiredPriorities()
       if (expiredCount > 0) {
-        console.log(`期限切れ優先表示投稿 ${expiredCount} 件を更新しました`)
+        // 期限切れ優先表示投稿を更新しました
       }
 
       // ソート - 有効な優先表示を最初に、その後指定されたソート順
@@ -601,6 +601,7 @@ export class PostsService {
 
       const { data, error, count } = await supabaseQuery
 
+
       if (error) {
         return {
           data: null,
@@ -611,11 +612,15 @@ export class PostsService {
         }
       }
 
-      // 応募件数を含めたデータに変換
-      const postsWithDetails = (data || []).map(post => ({
-        ...post,
-        application_count: post.applications?.length || 0
-      }))
+      // 応募件数を含めたデータに変換（map()を使わない）
+      const rawData = data || []
+      const postsWithDetails = []
+      for (let i = 0; i < rawData.length; i++) {
+        const post = rawData[i]
+        const postWithDetails = Object.assign({}, post)
+        postWithDetails.application_count = post.applications?.length || 0
+        postsWithDetails[postsWithDetails.length] = postWithDetails
+      }
 
       return { 
         data: postsWithDetails, 

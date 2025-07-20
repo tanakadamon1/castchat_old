@@ -127,9 +127,11 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const navigationId = Date.now() + Math.random()
   
-  // 編集ページの特別なデバッグ
-  if (to.path.includes('/edit')) {
-    // Debug logs removed
+  // Router navigation guard
+  
+  // ApplicationsViewへのナビゲーション
+  if (to.path === '/applications') {
+    // 特別なチェックは不要
   }
 
   try {
@@ -147,6 +149,7 @@ router.beforeEach(async (to, from, next) => {
 
       // 初期化後も認証されていない場合はログインページにリダイレクト
       if (!authStore.isAuthenticated) {
+        // User not authenticated, redirecting to login
         next({ name: 'login', query: { redirect: to.fullPath } })
         return
       }
@@ -154,10 +157,12 @@ router.beforeEach(async (to, from, next) => {
 
     // 既にログインしている場合はログインページからリダイレクト
     if (to.name === 'login' && authStore.isAuthenticated) {
+      // User already authenticated, redirecting from login
       next({ name: 'home' })
       return
     }
 
+    // Navigation allowed, calling next()
     next()
   } catch (error) {
     console.error(`[NAV-${navigationId}] Navigation guard error:`, error)

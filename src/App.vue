@@ -4,7 +4,7 @@ import { RouterView } from 'vue-router'
 import AppHeader from './components/layout/AppHeader.vue'
 import AppFooter from './components/layout/AppFooter.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
-// import AnimatedBackground from './components/ui/AnimatedBackground.vue'
+import AnimatedBackground from './components/ui/AnimatedBackground.vue'
 import { useAuthStore } from './stores/auth'
 import { useThemeStore } from './stores/theme'
 import { config } from './config/env'
@@ -20,23 +20,9 @@ declare global {
 }
 
 window.appConfig = config
-console.error('App Config Debug:', {
-  squareApplicationId: config.squareApplicationId,
-  squareLocationId: config.squareLocationId,
-  squareEnvironment: config.squareEnvironment,
-  enablePremium: config.enablePremium,
-  appName: config.appName,
-  appVersion: config.appVersion
-})
+// App Config Debug removed
 
-// Debug: Check raw env vars
-console.error('Raw ENV vars:', {
-  VITE_SQUARE_APPLICATION_ID: import.meta.env.VITE_SQUARE_APPLICATION_ID,
-  VITE_SQUARE_LOCATION_ID: import.meta.env.VITE_SQUARE_LOCATION_ID,
-  VITE_SQUARE_ENVIRONMENT: import.meta.env.VITE_SQUARE_ENVIRONMENT,
-  VITE_ENABLE_PREMIUM: import.meta.env.VITE_ENABLE_PREMIUM,
-  MODE: import.meta.env.MODE
-})
+// Raw ENV vars debug removed
 
 onMounted(async () => {
   try {
@@ -60,8 +46,8 @@ onMounted(async () => {
 
 <template>
   <div class="min-h-screen flex flex-col transition-colors duration-200 relative bg-gray-50 dark:bg-gray-900">
-    <!-- アニメーション背景 - 無限ループ問題により一時的に無効化 -->
-    <!-- <AnimatedBackground /> -->
+    <!-- アニメーション背景 -->
+    <AnimatedBackground />
     
     <AppHeader class="relative z-20" />
     
