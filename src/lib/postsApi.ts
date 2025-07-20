@@ -88,7 +88,7 @@ export const postsApi = {
         return { data: [], total: 0, error: result.error.message }
       }
 
-      // データ変換 (PostWithDetails -> Post)
+      // データ変換 (PostWithDetails -> Post) - map()を使わない
       const rawData = result.data || []
       const posts: Post[] = []
       
@@ -189,8 +189,26 @@ export const postsApi = {
         deadline: post.deadline || undefined,
         contactMethod: (post.contact_method as any) || 'form',
         contactValue: post.contact_value || '',
-        requirements: post.requirements ? post.requirements.split(',').map(r => r.trim()) : [],
-        tags: post.post_tags?.map(pt => pt.tags?.name).filter(Boolean) || [],
+        requirements: (() => {
+          if (!post.requirements) return []
+          const reqParts = post.requirements.split(',')
+          const reqs = []
+          for (let i = 0; i < reqParts.length; i++) {
+            reqs.push(reqParts[i].trim())
+          }
+          return reqs
+        })(),
+        tags: (() => {
+          if (!post.post_tags) return []
+          const tagList = []
+          for (let i = 0; i < post.post_tags.length; i++) {
+            const tagName = post.post_tags[i].tags?.name
+            if (tagName) {
+              tagList.push(tagName)
+            }
+          }
+          return tagList
+        })(),
         worldName: post.world_name || undefined,
         authorId: post.user_id,
         authorName: post.users?.display_name || post.users?.username || '匿名',
@@ -202,7 +220,14 @@ export const postsApi = {
         eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
         eventTime: post.event_time || undefined,
         eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
-        images: post.post_images?.map(img => img.url) || [],
+        images: (() => {
+          if (!post.post_images) return []
+          const imageList = []
+          for (let i = 0; i < post.post_images.length; i++) {
+            imageList.push(post.post_images[i].url)
+          }
+          return imageList
+        })(),
         isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
         priorityExpiresAt: post.priority_expires_at || undefined,
         priorityCost: post.priority_cost || undefined
@@ -274,11 +299,14 @@ export const postsApi = {
 
       // 画像がある場合、post_imagesテーブルに保存
       if (postData.images && postData.images.length > 0) {
-        const imageData = postData.images.map((url, index) => ({
-          post_id: insertedPost.id,
-          url,
-          display_order: index
-        }))
+        const imageData = []
+        for (let i = 0; i < postData.images.length; i++) {
+          imageData.push({
+            post_id: insertedPost.id,
+            url: postData.images[i],
+            display_order: i
+          })
+        }
 
         const { error: imageError } = await supabase
           .from('post_images')
@@ -441,11 +469,14 @@ export const postsApi = {
 
       // 新しい画像を追加
       if (postData.images && postData.images.length > 0) {
-        const imageData = postData.images.map((url, index) => ({
-          post_id: postId,
-          url,
-          display_order: index
-        }))
+        const imageData = []
+        for (let i = 0; i < postData.images.length; i++) {
+          imageData.push({
+            post_id: postId,
+            url: postData.images[i],
+            display_order: i
+          })
+        }
 
         const { error: imageError } = await supabase
           .from('post_images')
@@ -578,11 +609,14 @@ export const postsApi = {
         }
 
         // 新しい画像を追加
-        const imageData = postData.images.map((url, index) => ({
-          post_id: result.data.id,
-          url,
-          display_order: index
-        }))
+        const imageData = []
+        for (let i = 0; i < postData.images.length; i++) {
+          imageData.push({
+            post_id: result.data.id,
+            url: postData.images[i],
+            display_order: i
+          })
+        }
 
         const { error: imageError } = await supabase
           .from('post_images')

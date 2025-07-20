@@ -91,7 +91,8 @@
       "Bash(convert:*)",
       "Bash(git fetch:*)",
       "Bash(git pull:*)",
-      "Bash(git merge:*)"
+      "Bash(git merge:*)",
+      "WebFetch(domain:castchat.jp)"
     ],
     "deny": []
   }
