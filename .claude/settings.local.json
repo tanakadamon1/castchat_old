@@ -92,7 +92,8 @@
       "Bash(git fetch:*)",
       "Bash(git pull:*)",
       "Bash(git merge:*)",
-      "WebFetch(domain:castchat.jp)"
+      "WebFetch(domain:castchat.jp)",
+      "Bash(NODE_ENV=production npm run build)"
     ],
     "deny": []
   }
