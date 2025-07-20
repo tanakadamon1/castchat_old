@@ -95,37 +95,12 @@ export const postsApi = {
       for (let i = 0; i < rawData.length; i++) {
         const post = rawData[i]
         
-        // requirements の処理
-        let requirements: string[] = []
-        if (post.requirements) {
-          const reqParts = post.requirements.split(',')
-          for (let j = 0; j < reqParts.length; j++) {
-            requirements.push(reqParts[j].trim())
-          }
-        }
+        // データ処理を簡素化
+        const requirements = post.requirements ? post.requirements.split(',') : []
+        const tags = []
+        const images = []
         
-        // tags の処理
-        let tags: string[] = []
-        if (post.post_tags) {
-          for (let j = 0; j < post.post_tags.length; j++) {
-            const tagName = post.post_tags[j].tags?.name
-            if (tagName) {
-              tags.push(tagName)
-            }
-          }
-        }
-        
-        // images の処理
-        let images: string[] = []
-        if (post.post_images) {
-          for (let j = 0; j < post.post_images.length; j++) {
-            if (post.post_images[j].url) {
-              images.push(post.post_images[j].url)
-            }
-          }
-        }
-        
-        posts.push({
+        const newPost = {
           id: post.id,
           title: post.title,
           description: post.description,
@@ -151,7 +126,8 @@ export const postsApi = {
           isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
           priorityExpiresAt: post.priority_expires_at || undefined,
           priorityCost: post.priority_cost || undefined
-        })
+        }
+        posts[posts.length] = newPost
       }
 
       return { data: posts, total: result.count || 0 }
@@ -189,26 +165,8 @@ export const postsApi = {
         deadline: post.deadline || undefined,
         contactMethod: (post.contact_method as any) || 'form',
         contactValue: post.contact_value || '',
-        requirements: (() => {
-          if (!post.requirements) return []
-          const reqParts = post.requirements.split(',')
-          const reqs = []
-          for (let i = 0; i < reqParts.length; i++) {
-            reqs.push(reqParts[i].trim())
-          }
-          return reqs
-        })(),
-        tags: (() => {
-          if (!post.post_tags) return []
-          const tagList = []
-          for (let i = 0; i < post.post_tags.length; i++) {
-            const tagName = post.post_tags[i].tags?.name
-            if (tagName) {
-              tagList.push(tagName)
-            }
-          }
-          return tagList
-        })(),
+        requirements: post.requirements ? post.requirements.split(',') : [],
+        tags: [],
         worldName: post.world_name || undefined,
         authorId: post.user_id,
         authorName: post.users?.display_name || post.users?.username || '匿名',
@@ -220,14 +178,7 @@ export const postsApi = {
         eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
         eventTime: post.event_time || undefined,
         eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
-        images: (() => {
-          if (!post.post_images) return []
-          const imageList = []
-          for (let i = 0; i < post.post_images.length; i++) {
-            imageList.push(post.post_images[i].url)
-          }
-          return imageList
-        })(),
+        images: [],
         isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
         priorityExpiresAt: post.priority_expires_at || undefined,
         priorityCost: post.priority_cost || undefined
@@ -301,11 +252,11 @@ export const postsApi = {
       if (postData.images && postData.images.length > 0) {
         const imageData = []
         for (let i = 0; i < postData.images.length; i++) {
-          imageData.push({
+          imageData[i] = {
             post_id: insertedPost.id,
             url: postData.images[i],
             display_order: i
-          })
+          }
         }
 
         const { error: imageError } = await supabase
@@ -471,11 +422,11 @@ export const postsApi = {
       if (postData.images && postData.images.length > 0) {
         const imageData = []
         for (let i = 0; i < postData.images.length; i++) {
-          imageData.push({
+          imageData[i] = {
             post_id: postId,
             url: postData.images[i],
             display_order: i
-          })
+          }
         }
 
         const { error: imageError } = await supabase
@@ -611,11 +562,11 @@ export const postsApi = {
         // 新しい画像を追加
         const imageData = []
         for (let i = 0; i < postData.images.length; i++) {
-          imageData.push({
+          imageData[i] = {
             post_id: result.data.id,
             url: postData.images[i],
             display_order: i
-          })
+          }
         }
 
         const { error: imageError } = await supabase

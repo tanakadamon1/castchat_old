@@ -619,7 +619,7 @@ export class PostsService {
         const post = rawData[i]
         const postWithDetails = Object.assign({}, post)
         postWithDetails.application_count = post.applications?.length || 0
-        postsWithDetails.push(postWithDetails)
+        postsWithDetails[postsWithDetails.length] = postWithDetails
       }
 
       return { 
