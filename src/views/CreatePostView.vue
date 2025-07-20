@@ -1168,14 +1168,18 @@ const loadPostData = async () => {
   }
   
   try {
+    console.log('DEBUG: Loading post with ID:', postId.value)
     const postData = await loadPost()
+    console.log('DEBUG: Loaded post data:', postData)
     if (postData) {
       // 編集対象の投稿データを読み込み
       formData.value = {
         title: postData.title,
         category: postData.category,
         description: postData.description,
-        requirements: postData.requirements?.join(', ') || '',
+        requirements: Array.isArray(postData.requirements) 
+          ? postData.requirements.join(', ') 
+          : (postData.requirements || ''),
         eventFrequency: postData.eventFrequency || '',
         eventSpecificDate: (() => {
           if (postData.eventSpecificDate) {
@@ -1200,6 +1204,8 @@ const loadPostData = async () => {
         enablePriority: postData.enablePriority || false,
         status: (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active',
       }
+      
+      console.log('DEBUG: Form data set:', formData.value)
       
       // 画像データの読み込み
       selectedImages.value = []
