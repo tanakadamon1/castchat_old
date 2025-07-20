@@ -76,7 +76,13 @@ export const postsApi = {
         page
       }
       
+      console.log('DEBUG: postsApi.getPosts called with:', { filters, queryParams })
       const result = await postsService.getPosts(queryParams)
+      console.log('DEBUG: postsService.getPosts result:', { 
+        data: result.data?.length, 
+        error: result.error, 
+        count: result.count 
+      })
 
       if (result.error) {
         return { data: [], total: 0, error: result.error.message }

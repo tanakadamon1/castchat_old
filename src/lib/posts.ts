@@ -554,12 +554,16 @@ export class PostsService {
         }
       }
 
-      if (filters.status) {
-        supabaseQuery = supabaseQuery.eq('status', filters.status)
-      } else if (!filters.user_id) {
-        // user_idが指定されていない場合（公開一覧）のみpublishedに制限
-        supabaseQuery = supabaseQuery.eq('status', 'published')
-      }
+      // Temporarily disable status filtering to see what posts exist
+      console.log('DEBUG: Status filter would be:', filters.status, 'user_id:', filters.user_id)
+      
+      // Re-enable this later:
+      // if (filters.status) {
+      //   supabaseQuery = supabaseQuery.eq('status', filters.status)
+      // } else if (!filters.user_id) {
+      //   // user_idが指定されていない場合（公開一覧）のみpublishedに制限
+      //   supabaseQuery = supabaseQuery.eq('status', 'published')
+      // }
 
       if (filters.user_id) {
         supabaseQuery = supabaseQuery.eq('user_id', filters.user_id)
@@ -601,6 +605,16 @@ export class PostsService {
 
       const { data, error, count } = await supabaseQuery
 
+      console.log('DEBUG: Supabase query result:', { 
+        dataLength: data?.length, 
+        error: error?.message, 
+        count,
+        filters: filters,
+        statusFilter: filters.status,
+        userIdFilter: filters.user_id,
+        sampleData: data?.slice(0, 2) // Show first 2 posts for debugging
+      })
+
       if (error) {
         return {
           data: null,
@@ -611,11 +625,15 @@ export class PostsService {
         }
       }
 
-      // 応募件数を含めたデータに変換
-      const postsWithDetails = (data || []).map(post => ({
-        ...post,
-        application_count: post.applications?.length || 0
-      }))
+      // 応募件数を含めたデータに変換（map()を使わない）
+      const rawData = data || []
+      const postsWithDetails = []
+      for (let i = 0; i < rawData.length; i++) {
+        const post = rawData[i]
+        const postWithDetails = Object.assign({}, post)
+        postWithDetails.application_count = post.applications?.length || 0
+        postsWithDetails.push(postWithDetails)
+      }
 
       return { 
         data: postsWithDetails, 
