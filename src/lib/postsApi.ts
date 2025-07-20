@@ -83,33 +83,70 @@ export const postsApi = {
       }
 
       // データ変換 (PostWithDetails -> Post)
-      const posts: Post[] = (result.data || []).map(post => ({
-        id: post.id,
-        title: post.title,
-        description: post.description,
-        category: (post.post_categories?.slug as any) || 'other',
-        status: (post.status === 'published' ? 'active' : post.status === 'draft' ? 'draft' : 'closed') as any,
-        deadline: post.deadline || undefined,
-        contactMethod: (post.contact_method as any) || 'form',
-        contactValue: post.contact_value || '',
-        requirements: post.requirements ? post.requirements.split(',').map(r => r.trim()) : [],
-        tags: post.post_tags?.map(pt => pt.tags?.name).filter(Boolean) || [],
-        worldName: post.world_name || undefined,
-        authorId: post.user_id,
-        authorName: post.users?.display_name || post.users?.username || '匿名',
-        createdAt: post.created_at,
-        updatedAt: post.updated_at || post.created_at,
-        applicationsCount: post.application_count || 0,
-        eventFrequency: post.event_frequency || undefined,
-        eventSpecificDate: post.event_specific_date || undefined,
-        eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
-        eventTime: post.event_time || undefined,
-        eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
-        images: post.post_images?.map(img => img.url) || [],
-        isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
-        priorityExpiresAt: post.priority_expires_at || undefined,
-        priorityCost: post.priority_cost || undefined
-      }))
+      const rawData = result.data || []
+      const posts: Post[] = []
+      
+      for (let i = 0; i < rawData.length; i++) {
+        const post = rawData[i]
+        
+        // requirements の処理
+        let requirements: string[] = []
+        if (post.requirements) {
+          const reqParts = post.requirements.split(',')
+          for (let j = 0; j < reqParts.length; j++) {
+            requirements.push(reqParts[j].trim())
+          }
+        }
+        
+        // tags の処理
+        let tags: string[] = []
+        if (post.post_tags) {
+          for (let j = 0; j < post.post_tags.length; j++) {
+            const tagName = post.post_tags[j].tags?.name
+            if (tagName) {
+              tags.push(tagName)
+            }
+          }
+        }
+        
+        // images の処理
+        let images: string[] = []
+        if (post.post_images) {
+          for (let j = 0; j < post.post_images.length; j++) {
+            if (post.post_images[j].url) {
+              images.push(post.post_images[j].url)
+            }
+          }
+        }
+        
+        posts.push({
+          id: post.id,
+          title: post.title,
+          description: post.description,
+          category: (post.post_categories?.slug as any) || 'other',
+          status: (post.status === 'published' ? 'active' : post.status === 'draft' ? 'draft' : 'closed') as any,
+          deadline: post.deadline || undefined,
+          contactMethod: (post.contact_method as any) || 'form',
+          contactValue: post.contact_value || '',
+          requirements,
+          tags,
+          worldName: post.world_name || undefined,
+          authorId: post.user_id,
+          authorName: post.users?.display_name || post.users?.username || '匿名',
+          createdAt: post.created_at,
+          updatedAt: post.updated_at || post.created_at,
+          applicationsCount: post.application_count || 0,
+          eventFrequency: post.event_frequency || undefined,
+          eventSpecificDate: post.event_specific_date || undefined,
+          eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
+          eventTime: post.event_time || undefined,
+          eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
+          images,
+          isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
+          priorityExpiresAt: post.priority_expires_at || undefined,
+          priorityCost: post.priority_cost || undefined
+        })
+      }
 
       return { data: posts, total: result.count || 0 }
     } catch (error) {
