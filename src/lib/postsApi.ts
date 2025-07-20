@@ -92,7 +92,16 @@ export const postsApi = {
         // データ処理を簡素化
         const requirements = post.requirements ? post.requirements.split(',') : []
         const tags = []
+        
+        // 画像処理を安全に復元
         const images = []
+        if (post.post_images && post.post_images.length > 0) {
+          for (let j = 0; j < post.post_images.length; j++) {
+            if (post.post_images[j] && post.post_images[j].url) {
+              images[images.length] = post.post_images[j].url
+            }
+          }
+        }
         
         const newPost = {
           id: post.id,
@@ -172,7 +181,15 @@ export const postsApi = {
         eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
         eventTime: post.event_time || undefined,
         eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
-        images: [],
+        images: post.post_images ? (() => {
+          const imageList = []
+          for (let i = 0; i < post.post_images.length; i++) {
+            if (post.post_images[i] && post.post_images[i].url) {
+              imageList[imageList.length] = post.post_images[i].url
+            }
+          }
+          return imageList
+        })() : [],
         isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
         priorityExpiresAt: post.priority_expires_at || undefined,
         priorityCost: post.priority_cost || undefined
