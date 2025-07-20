@@ -1,3 +1,5 @@
+import { productionConfig } from './production'
+
 interface Config {
   // Application
   appName: string
@@ -51,6 +53,15 @@ function getBooleanEnvVar(key: string, defaultValue = false): boolean {
 // Safe config creation with fallbacks
 function createConfig(): Config {
   try {
+    // 本番環境の場合はハードコード設定を使用
+    if (typeof window !== 'undefined' && 
+        (window.location.hostname === 'castchat.jp' || 
+         window.location.hostname === 'castchat.vercel.app' ||
+         window.location.hostname.includes('vercel.app'))) {
+      console.log('Using production config')
+      return productionConfig
+    }
+    
     return {
       // Application
       appName: getEnvVar('VITE_APP_NAME', 'castChat'),
