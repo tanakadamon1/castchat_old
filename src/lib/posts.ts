@@ -611,11 +611,15 @@ export class PostsService {
         }
       }
 
-      // 応募件数を含めたデータに変換
-      const postsWithDetails = (data || []).map(post => ({
-        ...post,
-        application_count: post.applications?.length || 0
-      }))
+      // 応募件数を含めたデータに変換（map()を使わない）
+      const rawData = data || []
+      const postsWithDetails = []
+      for (let i = 0; i < rawData.length; i++) {
+        const post = rawData[i]
+        const postWithDetails = Object.assign({}, post)
+        postWithDetails.application_count = post.applications?.length || 0
+        postsWithDetails.push(postWithDetails)
+      }
 
       return { 
         data: postsWithDetails, 

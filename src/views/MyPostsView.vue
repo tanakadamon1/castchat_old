@@ -531,8 +531,19 @@ const handleToggleStatus = async (postId: string, newStatus: 'active' | 'closed'
         }
       }
       if (postIndex !== -1) {
-        // ステータス数の更新のためにloadPostsを呼び出し
-        await loadPosts()
+        // ローカルの投稿データを直接更新
+        postsList[postIndex].status = newStatus
+        postsList[postIndex].updatedAt = new Date().toISOString()
+        
+        // allPosts.valueも更新
+        const allPostsList = allPosts.value
+        for (let i = 0; i < allPostsList.length; i++) {
+          if (allPostsList[i].id === postId) {
+            allPostsList[i].status = newStatus
+            allPostsList[i].updatedAt = new Date().toISOString()
+            break
+          }
+        }
       }
 
       toast.success(newStatus === 'active' ? '募集を再開しました' : '募集を終了しました')

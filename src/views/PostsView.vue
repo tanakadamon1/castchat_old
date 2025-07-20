@@ -369,8 +369,9 @@ const handleToggleStatus = async (postId: string, newStatus: 'active' | 'closed'
         }
       }
       if (postIndex !== -1) {
-        // データを再読み込みして最新の状態を取得
-        await loadPosts(false)
+        // ローカルの投稿データを直接更新
+        postsList[postIndex].status = newStatus
+        postsList[postIndex].updatedAt = new Date().toISOString()
       }
 
       toast.success(newStatus === 'active' ? '募集を再開しました' : '募集を終了しました')
