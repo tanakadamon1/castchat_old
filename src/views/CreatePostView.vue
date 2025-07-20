@@ -1160,81 +1160,85 @@ const handlePurchaseSuccess = (newBalance: number) => {
   toast.success('コインを購入しました')
 }
 
-// 編集時のデータ読み込み
-onMounted(async () => {
-  
-  // 新規投稿の場合、プロフィールからTwitterIDを自動入力
+// 投稿データを読み込む共通関数
+const loadPostData = async () => {
   if (!isEditing.value) {
     loadUserProfile()
+    return
   }
   
-  if (isEditing.value) {
-    try {
-      const postData = await loadPost()
-      if (postData) {
-        // 編集対象の投稿データを読み込み
-        // eventSpecificDate値を確認
-        // eventFrequency値を確認
-        formData.value = {
-          title: postData.title,
-          category: postData.category,
-          description: postData.description,
-          requirements: postData.requirements?.join(', ') || '',
-          eventFrequency: postData.eventFrequency || '',
-          eventSpecificDate: (() => {
-            if (postData.eventSpecificDate) {
-              // UTC時間をローカル時間に変換
-              const date = new Date(postData.eventSpecificDate)
-              const year = date.getFullYear()
-              const month = String(date.getMonth() + 1).padStart(2, '0')
-              const day = String(date.getDate()).padStart(2, '0')
-              const hours = String(date.getHours()).padStart(2, '0')
-              const minutes = String(date.getMinutes()).padStart(2, '0')
-              const converted = `${year}-${month}-${day}T${hours}:${minutes}`
-              // 日時変換完了
-              return converted
-            }
-            return ''
-          })(),
-          eventWeekday: postData.eventWeekday,
-          eventTime: postData.eventTime || '',
-          eventWeekOfMonth: postData.eventWeekOfMonth,
-          contactMethod: postData.contactMethod,
-          contactInfo: postData.contactValue || '',
-          deadline: postData.deadline || '',
-          enablePriority: postData.enablePriority || false,
-          status: (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active',
-        }
-        
-        // 画像データの読み込み
-        if (postData.images && postData.images.length > 0) {
-          const imageList = []
-          for (let i = 0; i < postData.images.length; i++) {
-            const url = postData.images[i]
-            imageList.push({
-              file: null as any, // 既存画像の場合はファイルオブジェクトは無い
-              preview: url, // 既存画像のURLをプレビューとして使用
-              uploaded: { url, path: '' } // 既にアップロード済みとしてマーク
-            })
+  try {
+    const postData = await loadPost()
+    if (postData) {
+      // 編集対象の投稿データを読み込み
+      formData.value = {
+        title: postData.title,
+        category: postData.category,
+        description: postData.description,
+        requirements: postData.requirements?.join(', ') || '',
+        eventFrequency: postData.eventFrequency || '',
+        eventSpecificDate: (() => {
+          if (postData.eventSpecificDate) {
+            // UTC時間をローカル時間に変換
+            const date = new Date(postData.eventSpecificDate)
+            const year = date.getFullYear()
+            const month = String(date.getMonth() + 1).padStart(2, '0')
+            const day = String(date.getDate()).padStart(2, '0')
+            const hours = String(date.getHours()).padStart(2, '0')
+            const minutes = String(date.getMinutes()).padStart(2, '0')
+            const converted = `${year}-${month}-${day}T${hours}:${minutes}`
+            return converted
           }
-          selectedImages.value = imageList
-        }
-        
-        // 下書きの場合はdraftIdを設定
-        if (postData.status === 'draft') {
-          draftId.value = postData.id
-          // 下書き編集モード開始
-        }
-        
-        loadError.value = null
-      } else {
-        loadError.value = '投稿データが見つかりませんでした。URLや権限をご確認ください。'
+          return ''
+        })(),
+        eventWeekday: postData.eventWeekday,
+        eventTime: postData.eventTime || '',
+        eventWeekOfMonth: postData.eventWeekOfMonth,
+        contactMethod: postData.contactMethod,
+        contactInfo: postData.contactValue || '',
+        deadline: postData.deadline || '',
+        enablePriority: postData.enablePriority || false,
+        status: (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active',
       }
-    } catch (error: unknown) {
-      console.error('投稿データ取得エラー:', error)
-      loadError.value = '投稿データの取得に失敗しました。しばらくしてから再度お試しください。'
-      router.push('/posts')
+      
+      // 画像データの読み込み
+      selectedImages.value = []
+      if (postData.images && postData.images.length > 0) {
+        const imageList = []
+        for (let i = 0; i < postData.images.length; i++) {
+          const url = postData.images[i]
+          imageList.push({
+            file: null as any,
+            preview: url,
+            uploaded: { url, path: '' }
+          })
+        }
+        selectedImages.value = imageList
+      }
+      
+      // 下書きの場合はdraftIdを設定
+      draftId.value = postData.status === 'draft' ? postData.id : null
+      loadError.value = null
+    } else {
+      loadError.value = '投稿データが見つかりませんでした。URLや権限をご確認ください。'
     }
+  } catch (error: unknown) {
+    console.error('投稿データ取得エラー:', error)
+    loadError.value = '投稿データの取得に失敗しました。しばらくしてから再度お試しください。'
+    router.push('/posts')
   }
+}
+
+// 編集時のデータ読み込み
+onMounted(async () => {
+  await loadPostData()
 })
+
+// ルートパラメータの変更を監視
+watch(() => route.params.id, async (newId, oldId) => {
+  if (newId !== oldId) {
+    // ルートが変更されたら投稿データを再読み込み
+    await loadPostData()
+  }
+}, { immediate: false })
 </script>

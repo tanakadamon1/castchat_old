@@ -521,18 +521,34 @@ const handleToggleStatus = async (postId: string, newStatus: 'active' | 'closed'
     const result = await postsApi.updatePostStatus(postId, newStatus)
 
     if (result.success) {
-      // ローカルの投稿データを更新
+      // ローカルの投稿データを直接更新（loadPostsを避ける）
       const postsList = posts.value
-      let postIndex = -1
+      const allPostsList = allPosts.value
+      
+      // posts.valueから対象投稿を見つけて更新
+      let foundInPosts = null
       for (let i = 0; i < postsList.length; i++) {
         if (postsList[i].id === postId) {
-          postIndex = i
+          foundInPosts = postsList[i]
           break
         }
       }
-      if (postIndex !== -1) {
-        // ステータス数の更新のためにloadPostsを呼び出し
-        await loadPosts()
+      if (foundInPosts) {
+        foundInPosts.status = newStatus
+        foundInPosts.updatedAt = new Date().toISOString()
+      }
+      
+      // allPosts.valueからも対象投稿を見つけて更新
+      let foundInAllPosts = null
+      for (let i = 0; i < allPostsList.length; i++) {
+        if (allPostsList[i].id === postId) {
+          foundInAllPosts = allPostsList[i]
+          break
+        }
+      }
+      if (foundInAllPosts) {
+        foundInAllPosts.status = newStatus
+        foundInAllPosts.updatedAt = new Date().toISOString()
       }
 
       toast.success(newStatus === 'active' ? '募集を再開しました' : '募集を終了しました')
