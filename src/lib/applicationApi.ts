@@ -106,6 +106,7 @@ class ApplicationApi {
               message: data.message,
               status: 'pending',
               availability: data.availability || null,
+              experience: data.experience || null,
               twitter_id: data.twitterId || null,
               updated_at: new Date().toISOString(),
               responded_at: null,
@@ -152,6 +153,7 @@ class ApplicationApi {
           message: data.message,
           status: 'pending',
           availability: data.availability || null,
+          experience: data.experience || null,
           twitter_id: data.twitterId || null,
         }
 

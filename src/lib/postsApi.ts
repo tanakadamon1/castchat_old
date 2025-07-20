@@ -373,7 +373,7 @@ export const postsApi = {
         category_id: categoryId,
         title: postData.title,
         description: postData.description,
-        requirements: postData.requirements?.join ? postData.requirements.join(', ') : (typeof postData.requirements === 'string' ? postData.requirements : ''),
+        requirements: Array.isArray(postData.requirements) ? postData.requirements.join(', ') : (postData.requirements || ''),
         deadline: postData.deadline ? new Date(postData.deadline).toISOString().split('T')[0] : null,
         contact_method: postData.contactMethod || null,
         contact_value: postData.contactValue || null,
@@ -382,8 +382,19 @@ export const postsApi = {
         event_weekday: postData.eventWeekday !== undefined ? postData.eventWeekday : null,
         event_time: postData.eventTime || null,
         event_week_of_month: postData.eventWeekOfMonth !== undefined ? postData.eventWeekOfMonth : null,
-        status: postData.status || 'published', // statusフィールドを追加
+        status: postData.status === 'active' ? 'published' : (postData.status === 'closed' ? 'closed' : (postData.status === 'published' ? 'published' : 'published')), // statusマッピング
         updated_at: new Date().toISOString()
+      }
+
+      // 下書きから公開に移行する場合はpublished_atを設定
+      const { data: currentPost } = await supabase
+        .from('posts')
+        .select('status')
+        .eq('id', postId)
+        .single()
+
+      if (currentPost?.status === 'draft' && updateData.status === 'published') {
+        updateData.published_at = new Date().toISOString()
       }
 
       // 権限チェック：自分の投稿のみ更新可能

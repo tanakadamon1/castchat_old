@@ -918,8 +918,14 @@ const handleSubmit = async () => {
 
     toast.success(isEditing.value ? '募集を更新しました' : '募集を投稿しました')
     
-    // 投稿成功時はドラフトをクリア（新規投稿・編集投稿問わず）
-    await clearAllDrafts()
+    // 下書きから公開に移行した場合はdraftIdのみクリア、それ以外は全下書きを削除
+    if (isDraftMode.value) {
+      // 下書きから公開の場合：draftIdのみクリア（投稿は既に公開済みなので削除しない）
+      draftId.value = null
+    } else {
+      // 新規投稿の場合：全ての下書きをクリア
+      await clearAllDrafts()
+    }
 
     router.push('/posts')
   } catch (error) {
@@ -1110,13 +1116,11 @@ const submitPost = async () => {
     return result.data
   } else if (isDraftMode.value) {
     // 下書きから公開処理
-    // 下書きから公開処理
     const result = await postsApi.updatePost(draftId.value!, { ...postData, status: 'published' })
     if (result.error) {
       throw new Error(result.error)
     }
     // 下書きから公開への移行なので、draftIdをクリアして公開投稿に変換
-    // 下書きから公開完了
     draftId.value = null
     return result.data
   } else {
@@ -1168,9 +1172,7 @@ const loadPostData = async () => {
   }
   
   try {
-    console.log('DEBUG: Loading post with ID:', postId.value)
     const postData = await loadPost()
-    console.log('DEBUG: Loaded post data:', postData)
     if (postData) {
       // 編集対象の投稿データを読み込み - Reactivity問題を避けるため個別設定
       formData.value.title = postData.title || ''
@@ -1201,19 +1203,10 @@ const loadPostData = async () => {
       formData.value.contactInfo = postData.contactValue || ''
       formData.value.deadline = postData.deadline || ''
       formData.value.enablePriority = postData.enablePriority || false
-      formData.value.status = (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active'
-      
-      console.log('DEBUG: Form data set:', formData.value)
+      formData.value.status = (postData.status === 'published' ? 'active' : postData.status === 'closed' ? 'closed' : 'active')
       
       // DOM更新を確実にする
       await nextTick()
-      
-      console.log('DEBUG: Form data after nextTick:', {
-        title: formData.value.title,
-        category: formData.value.category,
-        description: formData.value.description,
-        requirements: formData.value.requirements
-      })
       
       // 画像データの読み込み
       selectedImages.value = []
