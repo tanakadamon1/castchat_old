@@ -531,26 +531,11 @@ const handleToggleStatus = async (postId: string, newStatus: 'active' | 'closed'
         }
       }
       if (postIndex !== -1) {
-        // 配列全体を新しい配列で置き換える（反応性を保つため）
-        const currentPosts = posts.value
-        const updatedPosts = []
-        for (let i = 0; i < currentPosts.length; i++) {
-          if (i === postIndex) {
-            // 該当する投稿のみステータスを更新
-            const updatedPost = Object.assign({}, currentPosts[i])
-            updatedPost.status = newStatus
-            updatedPosts.push(updatedPost)
-          } else {
-            updatedPosts.push(currentPosts[i])
-          }
-        }
-        posts.value = updatedPosts
+        // ステータス数の更新のためにloadPostsを呼び出し
+        await loadPosts()
       }
 
       toast.success(newStatus === 'active' ? '募集を再開しました' : '募集を終了しました')
-
-      // ステータス数の更新のためにloadPostsを呼び出し
-      loadPosts(false)
     } else {
       toast.error(result.error || 'ステータスの変更に失敗しました')
     }
