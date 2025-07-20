@@ -243,6 +243,15 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    define: {
+      // 本番環境用の環境変数を直接定義
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://ewjfnquypoeyoicmgbnp.supabase.co'),
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3amZucXV5cG9leW9pY21nYm5wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTEzNDU1MjYsImV4cCI6MjA2NjkyMTUyNn0.546O8Q0S3kIGvLnZ_xK5MrrCFQBhcJ-jwePDaz4KK_Qo'),
+      'import.meta.env.VITE_APP_ENV': JSON.stringify('production'),
+      'import.meta.env.VITE_APP_NAME': JSON.stringify('CastChat'),
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify('1.0.0'),
+      'import.meta.env.VITE_APP_URL': JSON.stringify('https://castchat.jp'),
+    },
     optimizeDeps: {
       include: ['vue', 'vue-router', 'pinia', 'lucide-vue-next', '@supabase/supabase-js'],
       exclude: ['workbox-window'],
