@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900 py-8">
+  <div class="min-h-screen py-8 relative z-10">
     <div class="container mx-auto px-4 max-w-4xl">
       <!-- エラー表示 -->
       <div v-if="loadError" class="mb-6 p-4 bg-red-100 text-red-700 rounded">
@@ -471,16 +471,16 @@ const clearDraft = () => {
 
 // サーバー側の下書き削除
 const deleteDraft = async (id: string) => {
-  console.log('下書き削除処理開始:', id)
+  // 下書き削除処理開始
   try {
     const result = await postsApi.deletePost(id)
-    console.log('削除API結果:', result)
+    // 削除API結果
     if (result.error) {
       console.error('下書き削除エラー:', result.error)
       return false
     }
     if (result.success) {
-      console.log('下書き削除成功:', id)
+      // 下書き削除成功
       return true
     }
     return false
@@ -492,11 +492,11 @@ const deleteDraft = async (id: string) => {
 
 // 全ての下書きをクリア（サーバー側のみ）
 const clearAllDrafts = async () => {
-  console.log('clearAllDrafts 開始 - 編集モード:', isEditing.value, 'postId:', postId.value)
+  // clearAllDrafts 開始
   
   // サーバー側の下書きのみ削除
   if (draftId.value) {
-    console.log('サーバー側下書き削除:', draftId.value)
+    // サーバー側下書き削除
     await deleteDraft(draftId.value)
     draftId.value = null
   }
@@ -509,11 +509,11 @@ const clearAllDrafts = async () => {
 // ユーザーの全ての下書きを削除
 const deleteAllUserDrafts = async () => {
   if (!authStore.user?.id) {
-    console.log('ユーザーIDが見つかりません')
+    // ユーザーIDが見つかりません
     return
   }
   
-  console.log('ユーザーの下書き検索開始:', authStore.user.id)
+  // ユーザーの下書き検索開始
   
   try {
     // ユーザーの下書きを全て取得
@@ -523,17 +523,24 @@ const deleteAllUserDrafts = async () => {
       limit: 100
     })
     
-    console.log('下書き検索結果:', result)
+    // 下書き検索結果
     
     if (result.data && result.data.length > 0) {
-      console.log(`${result.data.length}件の下書きが見つかりました:`, result.data.map(d => ({ id: d.id, title: d.title })))
+      const draftList = []
+      for (let i = 0; i < result.data.length; i++) {
+        const d = result.data[i]
+        draftList.push({ id: d.id, title: d.title })
+      }
+      // 下書きが見つかりました
       
       let deletedCount = 0
       let failedCount = 0
       
       // 下書きを削除
-      for (const draft of result.data) {
-        console.log(`下書き削除試行: ${draft.id} - ${draft.title}`)
+      const drafts = result.data
+      for (let i = 0; i < drafts.length; i++) {
+        const draft = drafts[i]
+        // 下書き削除試行
         const success = await deleteDraft(draft.id)
         if (success) {
           deletedCount++
@@ -542,18 +549,23 @@ const deleteAllUserDrafts = async () => {
         }
       }
       
-      console.log(`下書き削除結果: 成功${deletedCount}件, 失敗${failedCount}件`)
+      // 下書き削除結果
       
       // 削除後に再度検索して確認
-      console.log('削除後の確認検索を実行中...')
+      // 削除後の確認検索を実行中
       const verifyResult = await postsApi.getPosts({
         user_id: authStore.user.id,
         status: 'draft',
         limit: 100
       })
-      console.log('削除後の下書き数:', verifyResult.data?.length || 0)
+      // 削除後の下書き数を確認
       if (verifyResult.data && verifyResult.data.length > 0) {
-        console.log('まだ残っている下書き:', verifyResult.data.map(d => ({ id: d.id, title: d.title })))
+        const remainingDrafts = []
+        for (let i = 0; i < verifyResult.data.length; i++) {
+          const d = verifyResult.data[i]
+          remainingDrafts.push({ id: d.id, title: d.title })
+        }
+        // まだ残っている下書きあり
       }
       
       if (deletedCount > 0) {
@@ -563,7 +575,7 @@ const deleteAllUserDrafts = async () => {
         toast.error(`${failedCount}件の下書き削除に失敗しました`)
       }
     } else {
-      console.log('削除対象の下書きが見つかりませんでした')
+      // 削除対象の下書きが見つかりません
     }
   } catch (error) {
     console.error('下書き一括削除エラー:', error)
@@ -642,7 +654,13 @@ const previewPost = computed(() => {
     eventWeekday: formData.value.eventWeekday,
     eventTime: formData.value.eventTime,
     eventWeekOfMonth: formData.value.eventWeekOfMonth,
-    images: selectedImages.value.map(img => img.preview), // プレビュー画像を追加
+    images: (() => {
+      const previews = []
+      for (let i = 0; i < selectedImages.value.length; i++) {
+        previews.push(selectedImages.value[i].preview)
+      }
+      return previews
+    })(), // プレビュー画像を追加
   } as Post
 })
 
@@ -781,17 +799,18 @@ const addFiles = (files: File[]) => {
 
   const filesToAdd = files.slice(0, remainingSlots)
 
-  filesToAdd.forEach((file) => {
+  for (let i = 0; i < filesToAdd.length; i++) {
+    const file = filesToAdd[i]
     // ファイルサイズチェック (5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast.error(`${file.name} のファイルサイズが5MBを超えています`)
-      return
+      continue
     }
 
     // ファイル形式チェック
     if (!file.type.startsWith('image/')) {
       toast.error(`${file.name} は画像ファイルではありません`)
-      return
+      continue
     }
 
     // プレビュー用のDataURL生成
@@ -805,7 +824,7 @@ const addFiles = (files: File[]) => {
       }
     }
     reader.readAsDataURL(file)
-  })
+  }
 
   if (files.length > remainingSlots) {
     toast.info(`${remainingSlots}枚のみ追加されました（最大3枚まで）`)
@@ -899,8 +918,14 @@ const handleSubmit = async () => {
 
     toast.success(isEditing.value ? '募集を更新しました' : '募集を投稿しました')
     
-    // 投稿成功時はドラフトをクリア（新規投稿・編集投稿問わず）
-    await clearAllDrafts()
+    // 下書きから公開に移行した場合はdraftIdのみクリア、それ以外は全下書きを削除
+    if (isDraftMode.value) {
+      // 下書きから公開の場合：draftIdのみクリア（投稿は既に公開済みなので削除しない）
+      draftId.value = null
+    } else {
+      // 新規投稿の場合：全ての下書きをクリア
+      await clearAllDrafts()
+    }
 
     router.push('/posts')
   } catch (error) {
@@ -1091,13 +1116,11 @@ const submitPost = async () => {
     return result.data
   } else if (isDraftMode.value) {
     // 下書きから公開処理
-    console.log('下書きから公開処理:', draftId.value)
     const result = await postsApi.updatePost(draftId.value!, { ...postData, status: 'published' })
     if (result.error) {
       throw new Error(result.error)
     }
     // 下書きから公開への移行なので、draftIdをクリアして公開投稿に変換
-    console.log('下書きから公開完了、draftIdクリア')
     draftId.value = null
     return result.data
   } else {
@@ -1141,76 +1164,88 @@ const handlePurchaseSuccess = (newBalance: number) => {
   toast.success('コインを購入しました')
 }
 
-// 編集時のデータ読み込み
-onMounted(async () => {
-  
-  // 新規投稿の場合、プロフィールからTwitterIDを自動入力
+// 投稿データを読み込む共通関数
+const loadPostData = async () => {
   if (!isEditing.value) {
     loadUserProfile()
+    return
   }
   
-  if (isEditing.value) {
-    try {
-      const postData = await loadPost()
-      if (postData) {
-        console.log('編集対象の投稿データ:', postData)
-        console.log('eventSpecificDate値:', postData.eventSpecificDate)
-        console.log('eventFrequency値:', postData.eventFrequency)
-        formData.value = {
-          title: postData.title,
-          category: postData.category,
-          description: postData.description,
-          requirements: postData.requirements?.join(', ') || '',
-          eventFrequency: postData.eventFrequency || '',
-          eventSpecificDate: (() => {
-            if (postData.eventSpecificDate) {
-              // UTC時間をローカル時間に変換
-              const date = new Date(postData.eventSpecificDate)
-              const year = date.getFullYear()
-              const month = String(date.getMonth() + 1).padStart(2, '0')
-              const day = String(date.getDate()).padStart(2, '0')
-              const hours = String(date.getHours()).padStart(2, '0')
-              const minutes = String(date.getMinutes()).padStart(2, '0')
-              const converted = `${year}-${month}-${day}T${hours}:${minutes}`
-              console.log('日時変換:', postData.eventSpecificDate, '->', converted)
-              return converted
-            }
-            return ''
-          })(),
-          eventWeekday: postData.eventWeekday,
-          eventTime: postData.eventTime || '',
-          eventWeekOfMonth: postData.eventWeekOfMonth,
-          contactMethod: postData.contactMethod,
-          contactInfo: postData.contactValue || '',
-          deadline: postData.deadline || '',
-          enablePriority: postData.enablePriority || false,
-          status: (postData.status === 'active' || postData.status === 'closed') ? postData.status : 'active',
-        }
-        
-        // 画像データの読み込み
-        if (postData.images && postData.images.length > 0) {
-          selectedImages.value = postData.images.map((url, index) => ({
-            file: null as any, // 既存画像の場合はファイルオブジェクトは無い
-            preview: url, // 既存画像のURLをプレビューとして使用
-            uploaded: { url, path: '' } // 既にアップロード済みとしてマーク
-          }))
-        }
-        
-        // 下書きの場合はdraftIdを設定
-        if (postData.status === 'draft') {
-          draftId.value = postData.id
-          console.log('下書き編集モード開始:', { draftId: draftId.value, postId: postId.value })
-        }
-        
-        loadError.value = null
+  try {
+    const postData = await loadPost()
+    if (postData) {
+      // 編集対象の投稿データを読み込み - Reactivity問題を避けるため個別設定
+      formData.value.title = postData.title || ''
+      formData.value.category = postData.category || 'other'
+      formData.value.description = postData.description || ''
+      formData.value.requirements = Array.isArray(postData.requirements) 
+        ? postData.requirements.join(', ') 
+        : (postData.requirements || '')
+      formData.value.eventFrequency = postData.eventFrequency || ''
+      
+      if (postData.eventSpecificDate) {
+        // UTC時間をローカル時間に変換
+        const date = new Date(postData.eventSpecificDate)
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        const hours = String(date.getHours()).padStart(2, '0')
+        const minutes = String(date.getMinutes()).padStart(2, '0')
+        formData.value.eventSpecificDate = `${year}-${month}-${day}T${hours}:${minutes}`
       } else {
-        loadError.value = '投稿データが見つかりませんでした。URLや権限をご確認ください。'
+        formData.value.eventSpecificDate = ''
       }
-    } catch (error: unknown) {
-      console.error('投稿データ取得エラー:', error)
-      loadError.value = '投稿データの取得に失敗しました。しばらくしてから再度お試しください。'
-      router.push('/posts')
+      
+      formData.value.eventWeekday = postData.eventWeekday
+      formData.value.eventTime = postData.eventTime || ''
+      formData.value.eventWeekOfMonth = postData.eventWeekOfMonth
+      formData.value.contactMethod = postData.contactMethod || 'twitter'
+      formData.value.contactInfo = postData.contactValue || ''
+      formData.value.deadline = postData.deadline || ''
+      formData.value.enablePriority = postData.enablePriority || false
+      formData.value.status = (postData.status === 'published' ? 'active' : postData.status === 'closed' ? 'closed' : 'active')
+      
+      // DOM更新を確実にする
+      await nextTick()
+      
+      // 画像データの読み込み
+      selectedImages.value = []
+      if (postData.images && postData.images.length > 0) {
+        const imageList = []
+        for (let i = 0; i < postData.images.length; i++) {
+          const url = postData.images[i]
+          imageList.push({
+            file: null as any,
+            preview: url,
+            uploaded: { url, path: '' }
+          })
+        }
+        selectedImages.value = imageList
+      }
+      
+      // 下書きの場合はdraftIdを設定
+      draftId.value = postData.status === 'draft' ? postData.id : null
+      loadError.value = null
+    } else {
+      loadError.value = '投稿データが見つかりませんでした。URLや権限をご確認ください。'
     }
+  } catch (error: unknown) {
+    console.error('投稿データ取得エラー:', error)
+    loadError.value = '投稿データの取得に失敗しました。しばらくしてから再度お試しください。'
+    router.push('/posts')
   }
+}
+
+// 編集時のデータ読み込み
+onMounted(async () => {
+  await loadPostData()
 })
+
+// ルートパラメータの変更を監視
+watch(() => route.params.id, async (newId, oldId) => {
+  if (newId !== oldId) {
+    // ルートが変更されたら投稿データを再読み込み
+    await loadPostData()
+  }
+}, { immediate: false })
 </script>

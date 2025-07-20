@@ -87,7 +87,15 @@
       "Bash(kill:*)",
       "Bash(npm run lint:*)",
       "Bash(psql:*)",
-      "Bash(mv:*)"
+      "Bash(mv:*)",
+      "Bash(convert:*)",
+      "Bash(git fetch:*)",
+      "Bash(git pull:*)",
+      "Bash(git merge:*)",
+      "WebFetch(domain:castchat.jp)",
+      "Bash(NODE_ENV=production npm run build)",
+      "WebFetch(domain:castchat.vercel.app)",
+      "Bash(gh repo view:*)"
     ],
     "deny": []
   }
