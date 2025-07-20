@@ -8,6 +8,7 @@
     "dev:vite": "vite",
     "dev:types": "vue-tsc --build --noEmit --watch",
     "build": "vite build",
+    "vercel-build": "vite build",
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build --noEmit",
