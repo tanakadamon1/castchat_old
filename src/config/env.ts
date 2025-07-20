@@ -22,7 +22,9 @@ interface Config {
 
 function getEnvVar(key: string, defaultValue?: string): string {
   try {
-    const value = import.meta.env[key] || defaultValue
+    // import.meta.env が undefined の場合の fallback
+    const env = import.meta.env || {}
+    const value = env[key] || defaultValue
     if (!value) {
       console.warn(`Environment variable ${key} is not set, using default: ${defaultValue}`)
       return defaultValue || ''
@@ -35,11 +37,13 @@ function getEnvVar(key: string, defaultValue?: string): string {
 }
 
 function getOptionalEnvVar(key: string, defaultValue?: string): string | undefined {
-  return import.meta.env[key] || defaultValue
+  const env = import.meta.env || {}
+  return env[key] || defaultValue
 }
 
 function getBooleanEnvVar(key: string, defaultValue = false): boolean {
-  const value = import.meta.env[key]
+  const env = import.meta.env || {}
+  const value = env[key]
   if (value === undefined) return defaultValue
   return value === 'true' || value === '1'
 }

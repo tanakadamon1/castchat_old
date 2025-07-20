@@ -9,12 +9,14 @@
     
     <script type="module">
         try {
+            const env = import.meta.env || {};
             const config = {
-                VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
-                VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY ? 'SET' : 'NOT SET',
-                MODE: import.meta.env.MODE,
-                PROD: import.meta.env.PROD,
-                DEV: import.meta.env.DEV
+                VITE_SUPABASE_URL: env.VITE_SUPABASE_URL || 'NOT SET',
+                VITE_SUPABASE_ANON_KEY: env.VITE_SUPABASE_ANON_KEY ? 'SET' : 'NOT SET',
+                MODE: env.MODE || 'NOT SET',
+                PROD: env.PROD || 'NOT SET',
+                DEV: env.DEV || 'NOT SET',
+                import_meta_env_status: import.meta.env ? 'EXISTS' : 'UNDEFINED'
             };
             
             document.getElementById('output').innerHTML = `
