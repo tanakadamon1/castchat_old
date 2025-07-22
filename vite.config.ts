@@ -13,80 +13,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       vue(),
       // vueDevTools(), // Temporarily disable due to WSL path issues
-      // VitePWA disabled temporarily to clear caches
-      /* VitePWA({
-        registerType: 'autoUpdate',
-        workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-          cleanupOutdatedCaches: true,
-          skipWaiting: true,
-          clientsClaim: true,
-          navigateFallback: null, // Disable offline fallback
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              // APIリクエストは常にネットワークから取得
-              urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-              handler: 'NetworkOnly',
-            },
-          ],
-        },
-        includeAssets: ['favicon.ico', 'icons/*.png'],
-        manifestFilename: 'manifest.webmanifest',
-        manifest: {
-          name: 'castChat',
-          short_name: 'castChat',
-          description: 'VRChatコミュニティのためのキャスト募集・応募プラットフォーム',
-          theme_color: '#6366f1',
-          background_color: '#ffffff',
-          display: 'standalone',
-          orientation: 'portrait',
-          scope: '/',
-          start_url: '/',
-          icons: [
-            {
-              src: 'icons/icon-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any maskable',
-            },
-            {
-              src: 'icons/icon-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any maskable',
-            },
-            {
-              src: 'icons/apple-touch-icon.png',
-              sizes: '180x180',
-              type: 'image/png',
-            },
-            {
-              src: 'icons/favicon-32x32.png',
-              sizes: '32x32',
-              type: 'image/png',
-            },
-            {
-              src: 'icons/favicon-16x16.png',
-              sizes: '16x16',
-              type: 'image/png',
-            },
-          ],
-        },
-      }), */
+      // PWA temporarily disabled to clear caches
     ],
     resolve: {
       alias: {
@@ -150,9 +77,9 @@ export default defineConfig(({ mode }) => {
               return 'supabase-vendor'
             }
 
-            // その他のvendor - 新しい名前で強制的にキャッシュを無効化
+            // その他のvendor
             if (id.includes('node_modules')) {
-              return `vendor-v3-${Date.now()}`
+              return 'vendor-v4'
             }
 
             // UIコンポーネントを個別にチャンク分割して循環依存を回避
