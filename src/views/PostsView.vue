@@ -200,11 +200,7 @@ useKeyboardNavigation(postsContainerRef, {
 })
 
 // State
-<<<<<<< HEAD
 const posts = ref<Post[]>([])
-=======
-const posts = shallowRef<Post[]>([])
->>>>>>> 8d3228137cbac9f9d0fce51f0d91431a2913196d
 const loading = ref(false)
 const error = ref<string | null>(null)
 const total = ref(0)
