@@ -122,6 +122,10 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
+          // ビルドごとに異なるファイル名を生成してキャッシュを回避
+          entryFileNames: `[name].[hash].js`,
+          chunkFileNames: `[name].[hash].js`,
+          assetFileNames: `[name].[hash].[ext]`,
           manualChunks: (id) => {
             // Vue関連のvendorチャンク
             if (

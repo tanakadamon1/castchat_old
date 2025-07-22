@@ -42,7 +42,7 @@ export const config: Config = {
   // Application
   appName: getEnvVar('VITE_APP_NAME', 'castChat'),
   appUrl: getEnvVar('VITE_APP_URL', 'http://localhost:5173'),
-  appVersion: getEnvVar('VITE_APP_VERSION', '1.0.2'),
+  appVersion: getEnvVar('VITE_APP_VERSION', '1.0.3'),
   
   // Supabase
   supabaseUrl: getEnvVar('VITE_SUPABASE_URL', 'https://ewjfnquypoeyoicmgbnp.supabase.co'),
