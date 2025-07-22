@@ -219,6 +219,12 @@
   </header>
 </template>
 
+<script lang="ts">
+export default {
+  name: 'AppHeader'
+}
+</script>
+
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
@@ -231,7 +237,7 @@ const router = useRouter()
 const showUserMenu = ref(false)
 const showMobileMenu = ref(false)
 
-const handleNavClick = () => {
+const handleNavClick = (path?: string) => {
   // Close mobile menu if open
   showMobileMenu.value = false
   showUserMenu.value = false
