@@ -13,7 +13,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       vue(),
       // vueDevTools(), // Temporarily disable due to WSL path issues
-      VitePWA({
+      // VitePWA disabled temporarily to clear caches
+      /* VitePWA({
         registerType: 'autoUpdate',
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
@@ -85,7 +86,7 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
-      }),
+      }), */
     ],
     resolve: {
       alias: {
@@ -149,9 +150,9 @@ export default defineConfig(({ mode }) => {
               return 'supabase-vendor'
             }
 
-            // その他のvendor
+            // その他のvendor - 新しい名前で強制的にキャッシュを無効化
             if (id.includes('node_modules')) {
-              return 'vendor'
+              return `vendor-v3-${Date.now()}`
             }
 
             // UIコンポーネントを個別にチャンク分割して循環依存を回避
