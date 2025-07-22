@@ -7,19 +7,21 @@
         <!-- About -->
         <div class="col-span-1 md:col-span-2">
           <div class="flex items-center space-x-2 mb-4">
-            <div class="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
-              <span class="text-white font-bold text-sm">VR</span>
-            </div>
+            <img 
+              src="/favcon.png" 
+              alt="Cast Chat" 
+              class="w-8 h-8 object-contain"
+            />
             <span
               class="text-xl font-bold text-gray-900 dark:text-white transition-colors duration-200"
-              >キャスト募集</span
+              >castChat</span
             >
           </div>
           <p class="text-gray-600 dark:text-gray-400 text-sm mb-4 transition-colors duration-200">
             VRChatでのキャスト募集・応募を簡単に。クリエイターとキャストをつなぐプラットフォームです。
           </p>
           <div class="flex space-x-4">
-            <a href="#" class="text-gray-400 hover:text-gray-500">
+            <a href="https://twitter.com/castchat_vrc" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-gray-500">
               <span class="sr-only">Twitter</span>
               <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
                 <path
@@ -27,7 +29,7 @@
                 />
               </svg>
             </a>
-            <a href="#" class="text-gray-400 hover:text-gray-500">
+            <a href="https://discord.gg/castchat" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-gray-500">
               <span class="sr-only">Discord</span>
               <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
                 <path
@@ -82,14 +84,6 @@
           </h3>
           <ul class="space-y-2">
             <li>
-              <a
-                href="#"
-                class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 text-sm"
-              >
-                ヘルプセンター
-              </a>
-            </li>
-            <li>
               <router-link
                 to="/terms-of-service"
                 class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 text-sm"
@@ -113,14 +107,6 @@
                 特定商取引法に基づく表記
               </router-link>
             </li>
-            <li>
-              <a
-                href="#"
-                class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 text-sm"
-              >
-                お問い合わせ
-              </a>
-            </li>
           </ul>
         </div>
       </div>
@@ -128,7 +114,7 @@
       <div class="mt-8 pt-8 border-t border-gray-200 dark:border-gray-700">
         <div class="flex justify-between items-center">
           <p class="text-gray-400 dark:text-gray-500 text-sm">
-            © 2025 VRChatキャスト募集掲示板. All rights reserved.
+            © 2025 castChat. All rights reserved.
           </p>
           <div class="flex space-x-6">
             <router-link
@@ -149,6 +135,12 @@
     </div>
   </footer>
 </template>
+
+<script lang="ts">
+export default {
+  name: 'AppFooter'
+}
+</script>
 
 <script setup lang="ts">
 // Footer component - no additional logic needed for now
