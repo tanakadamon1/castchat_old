@@ -1,9 +1,9 @@
 {
-  "framework": "vue",
-  "buildCommand": "npx vite build",
+  "framework": null,
+  "buildCommand": "npm install --legacy-peer-deps && npm run build",
   "outputDirectory": "dist",
   "devCommand": "npm run dev",
-  "installCommand": "npm install --legacy-peer-deps",
+  "installCommand": "echo 'Skipping auto install'",
   "regions": ["hnd1"],
   "headers": [
     {
