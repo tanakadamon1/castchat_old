@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm install --legacy-peer-deps && npm run build",
+  "buildCommand": "npm install --legacy-peer-deps && node node_modules/vite/bin/vite.js build",
   "outputDirectory": "dist",
   "devCommand": "npm run dev",
   "installCommand": "echo 'Skipping auto install'",
