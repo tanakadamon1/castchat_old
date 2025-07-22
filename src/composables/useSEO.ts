@@ -1,3 +1,5 @@
+import { useHead } from '@vueuse/head'
+
 export interface SEOConfig {
   title?: string
   description?: string
@@ -30,57 +32,72 @@ export function useSEO(config: SEOConfig = {}) {
 
   const finalConfig = { ...defaultConfig, ...config }
 
-  // Direct DOM manipulation to avoid circular references
-  if (typeof document !== 'undefined') {
-    // Set title
-    document.title = finalConfig.title || 'castChat'
-
-    // Helper function to set or update meta tag
-    const setMetaTag = (selector: string, content: string) => {
-      let meta = document.querySelector(selector) as HTMLMetaElement
-      if (!meta) {
-        meta = document.createElement('meta')
-        if (selector.includes('[name=')) {
-          meta.name = selector.match(/name="([^"]+)"/)?.[1] || ''
-        } else if (selector.includes('[property=')) {
-          meta.setAttribute('property', selector.match(/property="([^"]+)"/)?.[1] || '')
-        }
-        document.head.appendChild(meta)
-      }
-      meta.content = content
-    }
-
-    // Set meta tags
-    setMetaTag('meta[name="description"]', finalConfig.description || '')
-    setMetaTag('meta[name="keywords"]', finalConfig.keywords?.join(', ') || '')
-    
-    // Open Graph
-    setMetaTag('meta[property="og:title"]', finalConfig.ogTitle || '')
-    setMetaTag('meta[property="og:description"]', finalConfig.ogDescription || '')
-    setMetaTag('meta[property="og:image"]', finalConfig.ogImage || '')
-    setMetaTag('meta[property="og:url"]', finalConfig.ogUrl || '')
-    setMetaTag('meta[property="og:type"]', 'website')
-    setMetaTag('meta[property="og:site_name"]', 'castChat')
-    
-    // Twitter Card
-    setMetaTag('meta[name="twitter:card"]', finalConfig.twitterCard || '')
-    setMetaTag('meta[name="twitter:title"]', finalConfig.twitterTitle || '')
-    setMetaTag('meta[name="twitter:description"]', finalConfig.twitterDescription || '')
-    setMetaTag('meta[name="twitter:image"]', finalConfig.twitterImage || '')
-
-    // Canonical URL
-    if (finalConfig.canonicalUrl) {
-      let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement
-      if (!canonical) {
-        canonical = document.createElement('link')
-        canonical.rel = 'canonical'
-        document.head.appendChild(canonical)
-      }
-      canonical.href = finalConfig.canonicalUrl
-    }
-  }
+  const head = useHead({
+    title: finalConfig.title,
+    meta: [
+      {
+        name: 'description',
+        content: finalConfig.description,
+      },
+      {
+        name: 'keywords',
+        content: finalConfig.keywords?.join(', ') || '',
+      },
+      // Open Graph
+      {
+        property: 'og:title',
+        content: finalConfig.ogTitle,
+      },
+      {
+        property: 'og:description',
+        content: finalConfig.ogDescription,
+      },
+      {
+        property: 'og:image',
+        content: finalConfig.ogImage,
+      },
+      {
+        property: 'og:url',
+        content: finalConfig.ogUrl,
+      },
+      {
+        property: 'og:type',
+        content: 'website',
+      },
+      {
+        property: 'og:site_name',
+        content: 'castChat',
+      },
+      // Twitter Card
+      {
+        name: 'twitter:card',
+        content: finalConfig.twitterCard,
+      },
+      {
+        name: 'twitter:title',
+        content: finalConfig.twitterTitle,
+      },
+      {
+        name: 'twitter:description',
+        content: finalConfig.twitterDescription,
+      },
+      {
+        name: 'twitter:image',
+        content: finalConfig.twitterImage,
+      },
+    ],
+    link: finalConfig.canonicalUrl
+      ? [
+          {
+            rel: 'canonical',
+            href: finalConfig.canonicalUrl,
+          },
+        ]
+      : [],
+  })
 
   return {
-    // Return empty object for compatibility
+    head,
+    // 無限ループを防ぐため、updateSEO を削除
   }
 }
