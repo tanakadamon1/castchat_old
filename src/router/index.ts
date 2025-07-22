@@ -25,11 +25,6 @@ const router = createRouter({
       component: () => import('../views/PostsView.vue'),
     },
     {
-      path: '/test',
-      name: 'test',
-      component: () => import('../views/TestView.vue'),
-    },
-    {
       path: '/login',
       name: 'login',
       component: () => import('../views/LoginView.vue'),
@@ -109,6 +104,20 @@ const router = createRouter({
       path: '/commercial-transaction',
       name: 'commercial-transaction',
       component: () => import('../views/CommercialTransactionView.vue'),
+    },
+    {
+      path: '/users/:id',
+      name: 'user-profile',
+      redirect: to => {
+        // ユーザープロファイルページは現在プロファイルページにリダイレクト
+        return { name: 'profile' }
+      },
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
     },
   ],
 })

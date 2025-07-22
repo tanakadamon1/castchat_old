@@ -29,6 +29,9 @@ export const postsApi = {
     user_id?: string
   }): Promise<PostsResponse> {
     try {
+      // 期限切れの優先表示を更新
+      await supabase.rpc('check_and_expire_priorities')
+      
       const page = filters.offset ? Math.floor(filters.offset / (filters.limit || 10)) + 1 : 1
       
       // ソート設定をマッピング
@@ -87,7 +90,6 @@ export const postsApi = {
         category: (post.post_categories?.slug as any) || 'other',
         status: (post.status === 'published' ? 'active' : post.status === 'draft' ? 'draft' : 'closed') as any,
         deadline: post.deadline || undefined,
-        maxParticipants: post.recruitment_count || 1,
         contactMethod: (post.contact_method as any) || 'form',
         contactValue: post.contact_value || '',
         requirements: post.requirements ? post.requirements.split(',').map(r => r.trim()) : [],
@@ -104,7 +106,7 @@ export const postsApi = {
         eventTime: post.event_time || undefined,
         eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
         images: post.post_images?.map(img => img.url) || [],
-        isPriority: post.is_priority || false,
+        isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
         priorityExpiresAt: post.priority_expires_at || undefined,
         priorityCost: post.priority_cost || undefined
       }))
@@ -119,6 +121,9 @@ export const postsApi = {
   // 単一投稿取得
   async getPost(id: string): Promise<PostResponse> {
     try {
+      // 期限切れの優先表示を更新
+      await supabase.rpc('check_and_expire_priorities')
+      
       const result = await postsService.getPost(id)
 
       if (result.error) {
@@ -139,7 +144,6 @@ export const postsApi = {
         category: (post.post_categories?.slug as any) || 'other',
         status: (post.status === 'published' ? 'active' : post.status === 'draft' ? 'draft' : 'closed') as any,
         deadline: post.deadline || undefined,
-        maxParticipants: post.recruitment_count || 1,
         contactMethod: (post.contact_method as any) || 'form',
         contactValue: post.contact_value || '',
         requirements: post.requirements ? post.requirements.split(',').map(r => r.trim()) : [],
@@ -155,7 +159,10 @@ export const postsApi = {
         eventWeekday: post.event_weekday !== null ? post.event_weekday : undefined,
         eventTime: post.event_time || undefined,
         eventWeekOfMonth: post.event_week_of_month !== null ? post.event_week_of_month : undefined,
-        images: post.post_images?.map(img => img.url) || []
+        images: post.post_images?.map(img => img.url) || [],
+        isPriority: post.is_priority && (!post.priority_expires_at || new Date(post.priority_expires_at) > new Date()),
+        priorityExpiresAt: post.priority_expires_at || undefined,
+        priorityCost: post.priority_cost || undefined
       }
 
       return { data: transformedPost }
@@ -196,7 +203,6 @@ export const postsApi = {
         title: postData.title,
         description: postData.description,
         requirements: postData.requirements?.join ? postData.requirements.join(', ') : (typeof postData.requirements === 'string' ? postData.requirements : ''),
-        recruitment_count: postData.maxParticipants || 1,
         deadline: postData.deadline ? new Date(postData.deadline).toISOString().split('T')[0] : null,
         contact_method: postData.contactMethod || null,
         contact_value: postData.contactValue || null,
@@ -278,7 +284,6 @@ export const postsApi = {
         category: postData.category, // 元のカテゴリ値を使用
         status: 'active' as any,
         deadline: finalPost.deadline || undefined,
-        maxParticipants: finalPost.recruitment_count || 1,
         contactMethod: postData.contactMethod,
         contactValue: postData.contactValue,
         requirements: postData.requirements || [],
@@ -336,7 +341,6 @@ export const postsApi = {
         title: postData.title,
         description: postData.description,
         requirements: postData.requirements?.join ? postData.requirements.join(', ') : (typeof postData.requirements === 'string' ? postData.requirements : ''),
-        recruitment_count: postData.maxParticipants || 1,
         deadline: postData.deadline ? new Date(postData.deadline).toISOString().split('T')[0] : null,
         contact_method: postData.contactMethod || null,
         contact_value: postData.contactValue || null,
@@ -417,7 +421,6 @@ export const postsApi = {
         category: postData.category,
         status: 'active' as any,
         deadline: updatedPost.deadline || undefined,
-        maxParticipants: updatedPost.recruitment_count || 1,
         contactMethod: postData.contactMethod,
         contactValue: postData.contactValue,
         requirements: postData.requirements || [],
@@ -474,7 +477,6 @@ export const postsApi = {
         title: postData.title || '無題の下書き',
         description: postData.description || '',
         requirements: postData.requirements?.join ? postData.requirements.join(', ') : (typeof postData.requirements === 'string' ? postData.requirements : ''),
-        recruitment_count: postData.maxParticipants || 1,
         deadline: postData.deadline ? new Date(postData.deadline).toISOString().split('T')[0] : null,
         contact_method: postData.contactMethod || null,
         contact_value: postData.contactValue || null,
@@ -556,7 +558,6 @@ export const postsApi = {
         category: postData.category,
         status: 'draft' as any,
         deadline: result.data.deadline || undefined,
-        maxParticipants: result.data.recruitment_count || 1,
         contactMethod: postData.contactMethod,
         contactValue: postData.contactValue,
         requirements: postData.requirements || [],
@@ -582,6 +583,64 @@ export const postsApi = {
     }
   },
 
+  // ステータス変更
+  async updatePostStatus(postId: string, status: 'active' | 'closed'): Promise<{ success: boolean; error?: string }> {
+    try {
+      const authStore = useAuthStore()
+      
+      if (!authStore.user?.id) {
+        return { success: false, error: 'ログインが必要です' }
+      }
+
+      // データベース用のステータスに変換
+      const dbStatus = status === 'active' ? 'published' : 'closed'
+      
+      // 投稿の所有者確認
+      const { data: post, error: fetchError } = await supabase
+        .from('posts')
+        .select('user_id')
+        .eq('id', postId)
+        .single()
+
+      if (fetchError) {
+        return { success: false, error: '投稿が見つかりません' }
+      }
+
+      if (post.user_id !== authStore.user.id) {
+        return { success: false, error: '投稿の編集権限がありません' }
+      }
+
+      // ステータス更新
+      const updateData: any = {
+        status: dbStatus,
+        updated_at: new Date().toISOString()
+      }
+
+      // 募集終了時はclosed_atを設定
+      if (status === 'closed') {
+        updateData.closed_at = new Date().toISOString()
+      } else {
+        // 募集再開時はclosed_atをクリア
+        updateData.closed_at = null
+      }
+
+      const { error: updateError } = await supabase
+        .from('posts')
+        .update(updateData)
+        .eq('id', postId)
+
+      if (updateError) {
+        console.error('Status update error:', updateError)
+        return { success: false, error: 'ステータスの更新に失敗しました' }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Unexpected status update error:', error)
+      return { success: false, error: `予期しないエラー: ${error?.message || 'Unknown error'}` }
+    }
+  },
+
   // デバッグ用: 最小限のテスト投稿
   async testCreatePost(): Promise<PostResponse> {
     try {
@@ -597,7 +656,6 @@ export const postsApi = {
         title: 'テスト投稿フロントエンド',
         description: 'フロントエンドからのテスト投稿です。',
         requirements: null,
-        recruitment_count: 1,
         deadline: null
       }
 
@@ -621,15 +679,15 @@ export const postsApi = {
   // 投稿削除
   async deletePost(postId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      console.log('postsApi.deletePost 開始:', postId)
+      // Delete post request started
       const authStore = useAuthStore()
       
       if (!authStore.user?.id) {
-        console.log('認証エラー: ユーザーIDなし')
+        // Authentication error
         return { success: false, error: 'ログインが必要です' }
       }
 
-      console.log('投稿所有者確認中:', postId, 'by user:', authStore.user.id)
+      // Checking post ownership
 
       // 投稿の所有者確認のため、投稿情報を取得
       const { data: post, error: fetchError } = await supabase
@@ -638,20 +696,20 @@ export const postsApi = {
         .eq('id', postId)
         .single()
 
-      console.log('投稿取得結果:', { post, fetchError })
+      // Post fetch result
 
       if (fetchError || !post) {
-        console.log('投稿が見つからない:', fetchError?.message)
+        // Post not found
         return { success: false, error: '投稿が見つかりません' }
       }
 
       // 投稿者本人かチェック
       if (post.user_id !== authStore.user.id) {
-        console.log('権限エラー: 投稿者不一致', { postUserId: post.user_id, currentUserId: authStore.user.id })
+        // Permission denied
         return { success: false, error: '削除権限がありません' }
       }
 
-      console.log('削除実行中:', { id: postId, title: post.title, status: post.status })
+      // Executing deletion
 
       // より確実な削除のため、複数の条件で削除を試行
       const { error: deleteError, count } = await supabase
@@ -660,7 +718,7 @@ export const postsApi = {
         .eq('id', postId)
         .eq('user_id', authStore.user.id) // ユーザーIDも明示的に指定
 
-      console.log('削除結果:', { deleteError, count })
+      // Delete result
 
       if (deleteError) {
         console.error('Delete post error:', deleteError.message)
@@ -675,7 +733,7 @@ export const postsApi = {
       }
 
       if (count === 0) {
-        console.log('削除対象が見つからなかった - 再確認中...')
+        // Recheck deletion
         
         // 削除対象が見つからない場合、再度存在確認
         const { data: recheck, error: recheckError } = await supabase
@@ -684,18 +742,18 @@ export const postsApi = {
           .eq('id', postId)
           .single()
         
-        console.log('再確認結果:', { recheck, recheckError })
+        // Recheck result
         
         if (recheckError && recheckError.code === 'PGRST116') {
           // データが見つからない = 削除済み
-          console.log('実際には削除済みでした')
+          // Already deleted
           return { success: true }
         }
         
         return { success: false, error: '削除対象が見つかりませんでした' }
       }
 
-      console.log('削除成功:', postId, 'deleted count:', count)
+      // Delete successful
       return { success: true }
     } catch (error) {
       console.error('Unexpected delete error:', error)

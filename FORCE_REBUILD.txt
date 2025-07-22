@@ -1,0 +1,7 @@
+Force rebuild at: 2025-01-22 10:20:00
+This file forces Vercel to rebuild the entire project.
+Version: 1.0.4
+Fixed: shallowRef infinite loop issue
+Added: Explicit file hashing to force CDN cache invalidation
+Added: Vercel cache headers and PWA disabled
+Added: Dynamic vendor chunk naming with timestamp

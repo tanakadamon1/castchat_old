@@ -126,6 +126,12 @@
   </BaseModal>
 </template>
 
+<script lang="ts">
+export default {
+  name: 'CoinPurchaseModal'
+}
+</script>
+
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
 import { useToast } from '@/composables/useToast'
@@ -158,13 +164,7 @@ const maxRetryAttempts = 5
 // Check if Square is configured
 const isSquareConfigured = ref(!!config.squareApplicationId)
 
-// Debug: Log config values
-console.log('Square Config:', {
-  applicationId: config.squareApplicationId,
-  locationId: config.squareLocationId,
-  environment: config.squareEnvironment,
-  enablePremium: config.enablePremium
-})
+// Square configuration loaded
 
 // Computed properties for safe access
 const safeSelectedOption = computed(() => {
@@ -329,9 +329,9 @@ async function initializeSquarePayments() {
 
   try {
     payments = window.Square.payments(config.squareApplicationId, config.squareLocationId)
-  } catch (paymentsError) {
+  } catch (paymentsError: unknown) {
     console.error('❌ Failed to create Square payments object:', paymentsError)
-    throw new Error(`Square payments initialization failed: ${paymentsError.message}`)
+    throw new Error(`Square payments initialization failed: ${paymentsError instanceof Error ? paymentsError.message : 'Unknown error'}`)
   }
 
   // 4. カードコンポーネントの作成（詳細なオプション）
@@ -341,14 +341,12 @@ async function initializeSquarePayments() {
         input: {
           color: '#374151',
           fontFamily: 'Arial, sans-serif',
-          fontSize: '16px',
           fontWeight: 'normal',
         },
         '.input-container': {
           borderRadius: '6px',
           borderWidth: '1px',
           borderColor: '#d1d5db',
-          backgroundColor: '#ffffff',
         },
         '.input-container.is-focus': {
           borderColor: '#3b82f6',
@@ -358,16 +356,15 @@ async function initializeSquarePayments() {
         },
         '.message-text': {
           color: '#6b7280',
-          fontSize: '14px',
         },
         '.message-text.is-error': {
           color: '#ef4444',
         },
       },
     })
-  } catch (cardError) {
+  } catch (cardError: unknown) {
     console.error('❌ Failed to create Square card component:', cardError)
-    throw new Error(`Card component creation failed: ${cardError.message}`)
+    throw new Error(`Card component creation failed: ${cardError instanceof Error ? cardError.message : 'Unknown error'}`)
   }
 
   // 5. カードコンポーネントのアタッチ
@@ -375,22 +372,20 @@ async function initializeSquarePayments() {
     await card.attach('#card-number')
     
     // カード状態の監視
-    card.addEventListener('cardBrandChanged', (event) => {
-      console.log('Card brand changed:', event.detail)
+    card.addEventListener('cardBrandChanged', () => {
+      // Card brand recognition
     })
     
-    card.addEventListener('errorClassAdded', (event) => {
-      console.log('Card error:', event.detail)
+    card.addEventListener('errorClassAdded', () => {
+      // Card error handling
     })
     
-    card.addEventListener('errorClassRemoved', (event) => {
-      console.log('Card error cleared:', event.detail)
+    card.addEventListener('errorClassRemoved', () => {
+      // Card error cleared
     })
-    
-    console.log('✅ Square card component attached successfully')
-  } catch (attachError) {
+  } catch (attachError: unknown) {
     console.error('❌ Failed to attach card to DOM:', attachError)
-    throw new Error(`Card attachment failed: ${attachError.message}`)
+    throw new Error(`Card attachment failed: ${attachError instanceof Error ? attachError.message : 'Unknown error'}`)
   }
 
   // 6. 初期化完了
@@ -499,22 +494,24 @@ async function handlePayment() {
     } else {
       throw new Error(result.errors?.[0]?.message || 'Card tokenization failed')
     }
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Payment error:', error)
     
     // エラーの種類に応じた詳細なメッセージ
     let errorMessage = '決済に失敗しました'
     
-    if (error.message.includes('refund')) {
-      errorMessage = '決済は処理されましたが、システムエラーにより返金されました。再度お試しください。'
-    } else if (error.message.includes('Critical payment error')) {
-      errorMessage = '決済処理中に重大なエラーが発生しました。サポートまでご連絡ください。'
-    } else if (error.message.includes('Card tokenization failed')) {
-      errorMessage = 'カード情報の処理に失敗しました。カード情報を確認してください。'
-    } else if (error.message.includes('Payment processing failed')) {
-      errorMessage = '決済処理中にエラーが発生しました。時間をおいて再度お試しください。'
-    } else if (error.message.includes('configuration')) {
-      errorMessage = 'システム設定エラーです。管理者にお問い合わせください。'
+    if (error instanceof Error) {
+      if (error.message.includes('refund')) {
+        errorMessage = '決済は処理されましたが、システムエラーにより返金されました。再度お試しください。'
+      } else if (error.message.includes('Critical payment error')) {
+        errorMessage = '決済処理中に重大なエラーが発生しました。サポートまでご連絡ください。'
+      } else if (error.message.includes('Card tokenization failed')) {
+        errorMessage = 'カード情報の処理に失敗しました。カード情報を確認してください。'
+      } else if (error.message.includes('Payment processing failed')) {
+        errorMessage = '決済処理中にエラーが発生しました。時間をおいて再度お試しください。'
+      } else if (error.message.includes('configuration')) {
+        errorMessage = 'システム設定エラーです。管理者にお問い合わせください。'
+      }
     }
     
     addToast(errorMessage, 'error')

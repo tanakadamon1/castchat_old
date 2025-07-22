@@ -28,7 +28,6 @@ export interface PostCreateData {
   category_id: string
   requirements?: string
   world_name?: string
-  recruitment_count?: number
   deadline?: string
   post_type?: string
   contact_method?: string
@@ -47,7 +46,6 @@ export interface PostUpdateData {
   category_id?: string
   requirements?: string
   world_name?: string
-  recruitment_count?: number
   deadline?: string
   post_type?: string
   contact_method?: string
@@ -125,19 +123,6 @@ export class PostsService {
         }
       }
 
-      if (postData.recruitment_count) {
-        const countValidation = validator.recruitmentCount(postData.recruitment_count)
-        if (!countValidation.isValid) {
-          return {
-            data: null,
-            error: errorHandler.createError(
-              ErrorCode.VALIDATION_INVALID_FORMAT,
-              'Invalid recruitment count',
-              countValidation.errors.join(', ')
-            )
-          }
-        }
-      }
 
       if (postData.deadline) {
         const deadlineValidation = validator.deadline(postData.deadline)
@@ -161,7 +146,6 @@ export class PostsService {
         category_id: postData.category_id,
         requirements: postData.requirements || null,
         world_name: postData.world_name || null,
-        recruitment_count: postData.recruitment_count || 1,
         deadline: postData.deadline || null,
         post_type: postData.post_type || 'volunteer',
         contact_method: postData.contact_method || null,
@@ -222,6 +206,9 @@ export class PostsService {
     userProfile?: Tables<'users'>
   ): Promise<PostsApiResult<Post>> {
     try {
+      // 期限切れ優先表示の自動更新を実行
+      await this.updateExpiredPriorities()
+      
       // 投稿の取得と権限チェック
       const { data: existingPost, error: fetchError } = await supabase
         .from('posts')
@@ -289,7 +276,6 @@ export class PostsService {
       if (updateData.category_id !== undefined) updatePayload.category_id = updateData.category_id
       if (updateData.requirements !== undefined) updatePayload.requirements = updateData.requirements
       if (updateData.world_name !== undefined) updatePayload.world_name = updateData.world_name
-      if (updateData.recruitment_count !== undefined) updatePayload.recruitment_count = updateData.recruitment_count
       if (updateData.deadline !== undefined) updatePayload.deadline = updateData.deadline
       if (updateData.post_type !== undefined) updatePayload.post_type = updateData.post_type
       if (updateData.contact_method !== undefined) updatePayload.contact_method = updateData.contact_method
@@ -355,6 +341,9 @@ export class PostsService {
     userProfile?: Tables<'users'>
   ): Promise<PostsApiResult<void>> {
     try {
+      // 期限切れ優先表示の自動更新を実行
+      await this.updateExpiredPriorities()
+      
       // 投稿の取得と権限チェック
       const { data: existingPost, error: fetchError } = await supabase
         .from('posts')
@@ -417,6 +406,9 @@ export class PostsService {
 
   async getPost(postId: string, userId?: string): Promise<PostsApiResult<PostWithDetails>> {
     try {
+      // 期限切れ優先表示の自動更新を実行
+      await this.updateExpiredPriorities()
+      
       // 投稿の基本情報を取得
       const { data: post, error: postError } = await supabase
         .from('posts')
@@ -502,6 +494,21 @@ export class PostsService {
     }
   }
 
+  // 期限切れ優先表示を更新する関数
+  async updateExpiredPriorities(): Promise<number> {
+    try {
+      const { data, error } = await supabase.rpc('check_and_expire_priorities')
+      if (error) {
+        console.error('期限切れ更新エラー:', error)
+        return 0
+      }
+      return data || 0
+    } catch (error) {
+      console.error('期限切れ更新エラー:', error)
+      return 0
+    }
+  }
+
   async getPosts(query: PostsQuery = {}): Promise<PostsApiResult<PostWithDetails[]>> {
     try {
       const {
@@ -577,9 +584,16 @@ export class PostsService {
         )
       }
 
-      // ソート - 優先表示を最初に、その後指定されたソート順
+      // 期限切れ優先表示の自動更新を実行
+      const expiredCount = await this.updateExpiredPriorities()
+      if (expiredCount > 0) {
+        console.log(`期限切れ優先表示投稿 ${expiredCount} 件を更新しました`)
+      }
+
+      // ソート - 有効な優先表示を最初に、その後指定されたソート順
       supabaseQuery = supabaseQuery
         .order('is_priority', { ascending: false })  // 優先表示を先に
+        .order('priority_expires_at', { ascending: false, nullsFirst: false })  // 期限が近い順
         .order(sort_by, { ascending: sort_order === 'asc' })
 
       // ページネーション
