@@ -124,18 +124,11 @@
   </BaseModal>
 </template>
 
-<script lang="ts">
-export default {
-  name: 'PriorityPromotionModal'
-}
-</script>
-
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { CoinApi } from '@/lib/coinApi'
 import { config } from '@/config/env'
-import { supabase } from '@/lib/supabase'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 
@@ -160,21 +153,11 @@ const coinBalance = ref(0)
 const isSquareConfigured = ref(!!config.squareApplicationId)
 
 onMounted(async () => {
-  // 認証状態を確認してからコイン残高を読み込む
-  const { data: { session } } = await supabase.auth.getSession()
-  if (session) {
-    await loadCoinBalance()
-  }
+  await loadCoinBalance()
 })
 
 async function loadCoinBalance() {
   try {
-    // 認証状態を確認
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) {
-      console.log('User not authenticated, skipping coin balance load')
-      return
-    }
     coinBalance.value = await CoinApi.getCoinBalance()
   } catch (error) {
     console.error('Failed to load coin balance:', error)

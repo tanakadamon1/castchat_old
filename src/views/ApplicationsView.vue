@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <div class="min-h-screen bg-transparent">
     <!-- ヘッダー -->
     <div class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
       <div class="container mx-auto px-4 py-6">
@@ -197,12 +197,6 @@
     -->
   </div>
 </template>
-
-<script lang="ts">
-export default {
-  name: 'ApplicationsView'
-}
-</script>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'

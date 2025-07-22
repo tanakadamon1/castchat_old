@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <div class="min-h-screen bg-transparent">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Header -->
       <div class="mb-8">
@@ -151,14 +151,8 @@
   </div>
 </template>
 
-<script lang="ts">
-export default {
-  name: 'PostsView'
-}
-</script>
-
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Post, PostFilter } from '@/types/post'
 import PostCard from '@/components/post/PostCard.vue'
@@ -199,8 +193,8 @@ useKeyboardNavigation(postsContainerRef, {
   focusableSelector: '[data-post-card], button, [href]'
 })
 
-// State
-const posts = ref<Post[]>([])
+// State - パフォーマンス最適化のためshallowRefを使用
+const posts = shallowRef<Post[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const total = ref(0)
@@ -246,14 +240,12 @@ const loadPosts = async (showLoading = true) => {
     })
     
     if (result.error) {
-      console.error('Posts API Error:', result.error)
       error.value = result.error
       posts.value = []
       total.value = 0
       return
     }
     
-    console.log('Posts loaded:', result.data?.length, 'total:', result.total)
     posts.value = result.data || []
     total.value = result.total
     
