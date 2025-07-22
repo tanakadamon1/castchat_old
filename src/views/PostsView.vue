@@ -158,7 +158,7 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Post, PostFilter } from '@/types/post'
 import PostCard from '@/components/post/PostCard.vue'
@@ -200,7 +200,7 @@ useKeyboardNavigation(postsContainerRef, {
 })
 
 // State
-const posts = ref<Post[]>([])
+const posts = shallowRef<Post[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
 const total = ref(0)
