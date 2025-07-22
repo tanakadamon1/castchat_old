@@ -1,0 +1,4 @@
+# Force complete rebuild
+node_modules
+.git
+dist
