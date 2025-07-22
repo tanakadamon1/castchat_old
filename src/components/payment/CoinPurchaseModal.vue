@@ -137,6 +137,7 @@ import { ref, onMounted, onUnmounted, watch, nextTick, computed } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { CoinApi, coinPurchaseOptions } from '@/lib/coinApi'
 import { config } from '@/config/env'
+import { supabase } from '@/lib/supabase'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import type { CoinPurchaseOption } from '@/types/coin'
@@ -191,7 +192,11 @@ let payments: any = null,
 let isInitializing = false
 
 onMounted(async () => {
-  await loadCoinBalance()
+  // 認証状態を確認してからコイン残高を読み込む
+  const { data: { session } } = await supabase.auth.getSession()
+  if (session) {
+    await loadCoinBalance()
+  }
 })
 
 onUnmounted(() => {
@@ -200,10 +205,12 @@ onUnmounted(() => {
 
 // モーダルが完全に表示されたタイミングでSquare初期化
 function onModalOpened() {
-  if (props.show && safeSelectedOption.value && isSquareConfigured.value && !squareInitialized.value) {
+  if (props.show && safeSelectedOption.value && isSquareConfigured.value && !squareInitialized.value && !isInitializing) {
     cleanupSquare()
     setTimeout(() => {
-      initializeSquareWithRetry()
+      if (!isInitializing) {
+        initializeSquareWithRetry()
+      }
     }, 100)
   }
 }
@@ -220,12 +227,12 @@ watch(
 
 // 支払いオプション選択時の処理
 watch(() => safeSelectedOption.value, async (newOption) => {
-  if (newOption && props.show && isSquareConfigured.value && !squareInitialized.value) {
+  if (newOption && props.show && isSquareConfigured.value && !squareInitialized.value && !isInitializing) {
     await nextTick()
     
     // カード入力エリアが表示されるまで少し待機
     setTimeout(async () => {
-      if (!squareInitialized.value && initializationAttempts.value < maxRetryAttempts) {
+      if (!squareInitialized.value && initializationAttempts.value < maxRetryAttempts && !isInitializing) {
         await initializeSquareWithRetry()
       }
     }, 200)
@@ -234,6 +241,12 @@ watch(() => safeSelectedOption.value, async (newOption) => {
 
 async function loadCoinBalance() {
   try {
+    // 認証状態を確認
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) {
+      console.log('User not authenticated, skipping coin balance load')
+      return
+    }
     coinBalance.value = await CoinApi.getCoinBalance()
   } catch (error) {
     console.error('Failed to load coin balance:', error)
@@ -287,8 +300,8 @@ async function initializeSquareWithRetry() {
     console.error(`❌ Square initialization attempt ${initializationAttempts.value} failed:`, error)
 
     if (initializationAttempts.value < maxRetryAttempts) {
+      isInitializing = false
       setTimeout(async () => {
-        isInitializing = false
         await initializeSquareWithRetry()
       }, 1000)
     } else {

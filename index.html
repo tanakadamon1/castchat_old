@@ -46,12 +46,18 @@
       // グローバルエラーハンドリング
       window.addEventListener('error', function (event) {
         console.error('Global error:', event.error)
-        document.getElementById('fallback').style.display = 'block'
+        const fallback = document.getElementById('fallback')
+        if (fallback) {
+          fallback.style.display = 'block'
+        }
       })
 
       window.addEventListener('unhandledrejection', function (event) {
         console.error('Unhandled promise rejection:', event.reason)
-        document.getElementById('fallback').style.display = 'block'
+        const fallback = document.getElementById('fallback')
+        if (fallback) {
+          fallback.style.display = 'block'
+        }
       })
     </script>
   </body>
